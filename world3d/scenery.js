@@ -158,7 +158,9 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
         const a = shore[i], b = shore[(i + 1) % shore.length];
         const len = Math.hypot(b.x - a.x, b.y - a.y);
         if (len < 0.5) continue;
-        land.box((a.x + b.x) / 2, -9, -(a.y + b.y) / 2, len + 2, 11, 5, C.stone, { ry: Math.atan2(b.y - a.y, b.x - a.x) });
+        const mx = (a.x + b.x) / 2, mz = -(a.y + b.y) / 2, ry = Math.atan2(b.y - a.y, b.x - a.x);
+        land.box(mx, -9, mz, len + 2, 9, 5, C.stone, { ry });
+        land.box(mx, 0, mz, len + 2, 2, 5, 0xe4e2da, { ry });
     }
 
     // Calçada com a mesma textura do visual 2D, meio-fio e rua
@@ -390,27 +392,45 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     [1905, 1950, 2090].forEach(x => palm(x, -262, 92));
 
     // Ilhota com palmeira no meio do lago e as tendas brancas da praça
-    city.add(cyl20, 0xe4e2da, { x: 1650, y: -3, z: -140, sx: 26, sy: 8, sz: 15 });
-    city.add(cyl20, C.grass, { x: 1650, y: 1.5, z: -140, sx: 24, sy: 2, sz: 13 });
-    palm(1650, -140, 62); palm(1641, -144, 44); palm(1660, -138, 40);
+    city.add(cyl20, 0xe4e2da, { x: 1500, y: -3, z: -140, sx: 26, sy: 8, sz: 15 });
+    city.add(cyl20, C.grass, { x: 1500, y: 1.5, z: -140, sx: 24, sy: 2, sz: 13 });
+    palm(1500, -140, 62); palm(1491, -144, 44); palm(1510, -138, 40);
     [[1925, -290], [1966, -296]].forEach(([x, z]) => {
         [-15, 15].forEach(dx => city.box(x + dx, 0, z + 14, 1.5, 20, 1.5, C.metal));
         city.add(hip, C.white, { x, y: 31, z, sx: 40, sy: 24, sz: 34 });
     });
 
-    // Ponte branca em arco sobre o lago
-    for (let i = 0; i < 22; i++) {
-        const t = i / 21, arc = Math.sin(t * Math.PI) * 24, x = 1880 + t * 190, slope = Math.cos(t * Math.PI) * 0.38;
-        city.box(x, arc - 1, -150, 10, 4, 24, 0xdadde2, { rz: slope });
-        [-162, -138].forEach(z => {
-            city.box(x, arc + 3, z, 1.6, 15, 1.6, C.white);
-            city.box(x, arc + 17, z, 10.4, 2.2, 2, C.white, { rz: slope });
-            city.box(x, arc + 9, z, 10.4, 1.3, 1.4, C.white, { rz: slope });
-        });
+    // Passeio na língua de terra, com sebes e palmeiras, e a ponte que o liga ao outro lado, no meio do lago
+    land.box(1770, 0, -142, 250, 1, 13, C.path);
+    land.box(1652, 0, -190, 13, 1, 96, C.path);
+    land.box(2130, 0, -141, 170, 1, 13, C.path);
+    [1700, 1732, 1812, 1844].forEach(x => city.box(x, 0, -129, 24, 6, 6, 0x9fb63a));
+    [1716, 1766, 1816].forEach(x => city.box(x, 0, -156, 30, 7, 6, 0x4b9c3c));
+    palm(1680, -132, 104); palm(1836, -156, 116); palm(1868, -153, 84);
+    bridge(1896, 2054, -141);
+    function bridge(x0, x1, z) {
+        const PANELS = 12, RISE = 21, RAIL = 13, WIDTH = 17;
+        const deckY = (t) => 1.5 + Math.sin(t * Math.PI) * RISE;
+        const beam = (xa, ya, xb, yb, bz, t, d, color) => city.box((xa + xb) / 2, 0, bz, Math.hypot(xb - xa, yb - ya) + t * 0.6, t, d, color,
+            { y: (ya + yb) / 2, rz: Math.atan2(yb - ya, xb - xa) });
+        for (let i = 0; i < PANELS; i++) {
+            const ta = i / PANELS, tb = (i + 1) / PANELS, tm = (ta + tb) / 2;
+            const xa = x0 + (x1 - x0) * ta, xb = x0 + (x1 - x0) * tb, xm = (xa + xb) / 2;
+            const ya = deckY(ta), yb = deckY(tb), ym = deckY(tm) + RAIL;
+            beam(xa, ya, xb, yb, z, 2.6, WIDTH, 0xa9a49a);
+            // Guarda-corpo em treliça: diagonais em zigue-zague entre o piso e o corrimão
+            [z - WIDTH / 2, z + WIDTH / 2].forEach(side => {
+                beam(xa, ya + 1, xb, yb + 1, side, 2, 1.8, C.white);
+                beam(xa, ya, xm, ym, side, 1.3, 1.3, C.white);
+                beam(xm, ym, xb, yb, side, 1.3, 1.3, C.white);
+                if (i) beam(xa - (xb - xa) / 2, deckY(ta - 0.5 / PANELS) + RAIL, xm, ym, side, 2, 1.8, C.white);
+            });
+        }
     }
 
     // ── Praça e Balneário Municipal (x 2200–2972) ─────────────────────────────
-    for (let i = 0; i < 20; i++) tree(range(2110, 2330), range(-330, -80), range(105, 195));
+    for (let i = 0; i < 9; i++) tree(range(2255, 2330), range(-240, -75), range(105, 185));
+    for (let i = 0; i < 12; i++) tree(range(2110, 2330), range(-340, -255), range(105, 195));
     balneario(2560, -270);
     function balneario(cx, z) {
         const w = 420;
@@ -589,8 +609,19 @@ function lakeOutline(T) {
     s.moveTo(700, 62);
     s.bezierCurveTo(900, 44, 1200, 44, 1500, 50);
     s.bezierCurveTo(1800, 54, 2000, 44, 2180, 58);
-    s.bezierCurveTo(2270, 72, 2240, 150, 2120, 196);
-    s.bezierCurveTo(1960, 246, 1760, 224, 1540, 226);
+    // Ponta estreita da direita, onde a ponte chega
+    s.bezierCurveTo(2250, 66, 2240, 118, 2180, 124);
+    s.bezierCurveTo(2120, 126, 2070, 122, 2050, 132);
+    s.bezierCurveTo(2034, 142, 2040, 154, 2060, 157);
+    s.bezierCurveTo(2120, 160, 2200, 162, 2190, 196);
+    s.bezierCurveTo(2170, 240, 2000, 246, 1900, 244);
+    // Língua de terra do passeio, com água na frente e atrás
+    s.bezierCurveTo(1800, 242, 1700, 238, 1690, 205);
+    s.bezierCurveTo(1684, 172, 1740, 166, 1800, 164);
+    s.bezierCurveTo(1860, 163, 1906, 164, 1908, 144);
+    s.bezierCurveTo(1906, 122, 1850, 120, 1790, 120);
+    s.bezierCurveTo(1700, 120, 1640, 124, 1620, 160);
+    s.bezierCurveTo(1606, 200, 1620, 228, 1540, 228);
     s.bezierCurveTo(1340, 232, 1330, 196, 1100, 198);
     s.bezierCurveTo(900, 200, 800, 196, 720, 160);
     s.bezierCurveTo(660, 130, 650, 74, 700, 62);
