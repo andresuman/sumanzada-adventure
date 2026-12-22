@@ -30,7 +30,7 @@ seu personagem e chegue até a garrafa de água antes que o tempo acabe.
   cronômetro fica vermelho e faz um bip por segundo.
 - O **recorde** é salvo no navegador (e vale só na sessão se o navegador bloquear o armazenamento).
 - A música começa desligada: ligue pelo botão **MÚSICA** na tela inicial.
-- **Visual 3D:** toque em **VISUAL: 2D** na tela inicial para trocar para 3D. O cenário da cidade fica em três dimensões, com os
+- **Visual 3D:** toque em **VISUAL: 2D** na tela inicial para trocar para 3D. A cidade fica em três dimensões em todas as telas, com os
   mesmos personagens e as mesmas regras. A escolha fica guardada. Em aparelhos sem suporte, o botão não aparece.
 
 ## Personagens e itens

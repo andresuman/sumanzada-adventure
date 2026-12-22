@@ -44,6 +44,16 @@ window.View3D = (function () {
         return loading;
     }
 
+    // Se o módulo ainda estiver baixando, a tela começa em 2D e troca quando ele chegar (se ela ainda estiver
+    // aberta e o jogador não tiver voltado para 2D nesse meio-tempo)
+    function show(scene, attach) {
+        if (!isEnabled()) return;
+        if (world) { attach(world); return; }
+        let ended = false;
+        scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { ended = true; });
+        load().then(w => { if (w && !ended && isEnabled()) attach(w); });
+    }
+
     return {
         isSupported,
         isEnabled,
@@ -60,14 +70,19 @@ window.View3D = (function () {
             if (on) load();
         },
 
-        // Chamado no fim de GameScene.create(). Se o módulo ainda estiver baixando, a partida começa em 2D
-        // e troca quando ele chegar (se ela ainda estiver em andamento).
-        attach(gameScene) {
-            if (!isEnabled()) return;
-            if (world) { world.attach(gameScene); return; }
-            let ended = false;
-            gameScene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { ended = true; });
-            load().then(w => { if (w && !ended) w.attach(gameScene); });
+        // Partida: chamado no fim de GameScene.create()
+        attachGame(scene) {
+            show(scene, w => w.attachGame(scene));
+        },
+
+        // Demais telas: a cidade em 3D no lugar do fundo 2D (opções em World3D.attachMenu)
+        attachMenu(scene, options) {
+            show(scene, w => w.attachMenu(scene, options));
+        },
+
+        // Volta a tela atual para o 2D sem sair dela
+        backTo2D() {
+            if (world) world.backTo2D();
         },
     };
 })();

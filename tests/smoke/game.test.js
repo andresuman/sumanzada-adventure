@@ -97,15 +97,26 @@ test('game over: salva o recorde e Enter segurado não pula a escolha de persona
 
 const clickVisual = (g) => g.game(() => window.__game.scene.getScene('TitleScene').viewZone.emit('pointerdown'));
 
-test('visual 3D: o botão liga, o mundo acompanha a partida e some nos menus', () => withGame(async (g) => {
+test('visual 3D: o botão liga, vale em todas as telas e o mundo acompanha a partida', () => withGame(async (g) => {
     assert.equal(await g.game(() => View3D.isEnabled()), false, 'o padrão é 2D');
     assert.equal(await g.game(() => View3D.world), null, 'em 2D o Three.js não deve ser baixado');
     await clickVisual(g);
     assert.equal(await g.game(() => window.__game.scene.getScene('TitleScene').viewTxt.text), 'VISUAL: 3D');
-    await g.page.waitForFunction(() => View3D.world, null, { timeout: 15000 });
+    // A tela inicial troca na hora, e volta se o jogador desistir
+    const host = () => g.game(() => (View3D.world.host && View3D.world.canvas.style.display === 'block' ? View3D.world.host.scene.key : null));
+    await g.page.waitForFunction(() => View3D.world && View3D.world.frames > 1, null, { timeout: 15000 });
+    assert.equal(await host(), 'TitleScene');
+    await clickVisual(g);
+    assert.equal(await host(), null);
+    assert.ok(await g.game(() => window.__game.scene.getScene('TitleScene').backdrop.visible), 'o fundo 2D deve voltar');
+    await clickVisual(g);
+    assert.equal(await host(), 'TitleScene');
 
-    await g.startGame();
-    await g.page.waitForFunction(() => View3D.world.frames > 2, null, { timeout: 15000 });
+    await g.page.keyboard.press('Space');
+    await g.waitSelectReady();
+    assert.equal(await host(), 'CharacterSelectScene');
+    await g.page.keyboard.press('Enter');
+    await g.page.waitForFunction(() => View3D.world.host && View3D.world.host.scene.key === 'GameScene', null, { timeout: 10000 });
     await g.game(() => window.__game.scene.getScene('GameScene').spawnCapybara(400));
     await g.page.keyboard.down('ArrowRight');
     await g.page.waitForTimeout(600);
@@ -132,7 +143,8 @@ test('visual 3D: o botão liga, o mundo acompanha a partida e some nos menus', (
 
     await g.game(() => { const gs = window.__game.scene.getScene('GameScene'); gs.lives = 1; gs.loseLife(); });
     await g.waitScene('GameOverScene');
-    assert.deepEqual(await g.game(() => [View3D.world.panels.size, View3D.world.canvas.style.display]), [0, 'none']);
+    assert.equal(await host(), 'GameOverScene');
+    assert.equal(await g.game(() => View3D.world.panels.size), 3, 'personagem e duas capivaras; nada pode sobrar da partida');
     assert.deepEqual(g.errors, []);
 }));
 

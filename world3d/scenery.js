@@ -5,7 +5,7 @@
 // seria pesado demais para celular.
 
 const SIDEWALK_BACK = -30;    // a calçada vai daqui...
-const SIDEWALK_FRONT = 34;    // ...até aqui; na frente dela só há rua, para nada esconder a ação
+const SIDEWALK_FRONT = 62;    // ...até aqui (os pés aparecem perto de z = 35); depois só rua, para nada esconder a ação
 const FAR_BACK = -1500;
 const CHUNK = 700;            // largura dos pedaços fundidos: o que está fora da tela não é desenhado
 

@@ -8,4 +8,15 @@ class WinScene extends ResultScene {
             subtitle: 'Você chegou à água!', subtitleColor: '#ffe040',
         };
     }
+
+    // Ao lado da garrafa, em frente ao Balneário, comemorando
+    getStage() {
+        return {
+            x: 2855,
+            actors: [
+                { frames: this._playerFrames().walk, scale: PLAYER_SCALE, screenX: 72, hop: 26, order: 4 },
+                { frames: ['bottle2'], scale: BOTTLE_SCALE, screenX: 412, sink: 0.03 },
+            ],
+        };
+    }
 }

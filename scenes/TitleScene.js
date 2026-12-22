@@ -31,8 +31,8 @@ class TitleScene extends Phaser.Scene {
         const H = this.scale.height;
 
         // Overlay escuro sobre o background — garante contraste suficiente para os textos da tela inicial
-        this.add.image(0, 0, 'background2').setOrigin(0, 0);
-        this.add.rectangle(W/2, H/2, W, H, 0x000a1a, 0.82);
+        this.backdrop = this.add.image(0, 0, 'background2').setOrigin(0, 0);
+        this.overlay  = this.add.rectangle(W/2, H/2, W, H, 0x000a1a, 0.82);
 
         const txt = UI.textFactory(this);
 
@@ -185,7 +185,7 @@ class TitleScene extends Phaser.Scene {
                 }
             });
 
-        // Botão de visual 2D/3D. A troca vale para a próxima partida
+        // Botão de visual 2D/3D: a própria tela inicial já troca na hora
         if (has3D) {
             const viewX = W / 2 + 80;
             const label = (on) => `VISUAL: ${on ? '3D' : '2D'}`;
@@ -198,14 +198,16 @@ class TitleScene extends Phaser.Scene {
                 this.viewTxt.setText(label(on)).setColor(on ? '#66ccff' : '#ffffff');
             };
             paint();
-            // Quem já deixou em 3D começa a baixar agora, enquanto lê a tela e escolhe o personagem
-            if (window.View3D.isEnabled()) window.View3D.load();
+            const show3D = () => window.View3D.attachMenu(this, { flat: [this.backdrop], overlay: this.overlay, overlayAlpha: 0.7 });
+            show3D();
 
             this.viewZone = this.add.zone(viewX, swY, 140, 36)
                 .setInteractive({ useHandCursor: true })
                 .on('pointerdown', () => {
                     window.View3D.setEnabled(!window.View3D.isEnabled());
                     paint();
+                    if (window.View3D.isEnabled()) show3D();
+                    else window.View3D.backTo2D();
                 });
         }
 

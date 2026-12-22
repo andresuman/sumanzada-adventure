@@ -8,8 +8,10 @@ class CharacterSelectScene extends Phaser.Scene {
         const W = this.scale.width;
 
         // Fundo + overlay escuro (mesmo padrão da TitleScene)
-        this.add.image(0, 0, 'background2').setOrigin(0, 0);
-        this.add.rectangle(W / 2, this.scale.height / 2, W, this.scale.height, 0x000a1a, 0.82);
+        const backdrop = this.add.image(0, 0, 'background2').setOrigin(0, 0);
+        const overlay  = this.add.rectangle(W / 2, this.scale.height / 2, W, this.scale.height, 0x000a1a, 0.82);
+
+        window.View3D.attachMenu(this, { flat: [backdrop], overlay });
 
         const txt = UI.textFactory(this);
 

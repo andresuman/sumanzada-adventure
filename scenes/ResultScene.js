@@ -7,6 +7,16 @@ class ResultScene extends Phaser.Scene {
         this.isNewRecord = window.HighScore ? window.HighScore.check(this.finalScore) : false;
     }
 
+    // Visual 3D: ponto da cidade e figurantes da tela (opções de World3D.attachMenu)
+    getStage() {
+        return {};
+    }
+
+    // Quadros de quem acabou de jogar, para os figurantes
+    _playerFrames() {
+        return characterTextures(characterById(this.registry.get('character')).key);
+    }
+
     // { overlay, title, titleColor, subtitle, subtitleColor }
     getLook() {
         throw new Error('ResultScene.getLook() precisa ser implementado pela subclasse');
@@ -19,8 +29,9 @@ class ResultScene extends Phaser.Scene {
         const txt = UI.textFactory(this);
 
         // Fundo próprio: o canvas do jogo é transparente
-        this.cameras.main.setBackgroundColor('#5c94fc');
-        this.add.rectangle(W / 2, H / 2, W, H, look.overlay, 0.90);
+        const backdrop = this.add.rectangle(W / 2, H / 2, W, H, 0x5c94fc);
+        const overlay  = this.add.rectangle(W / 2, H / 2, W, H, look.overlay, 0.90);
+        window.View3D.attachMenu(this, { flat: [backdrop], overlay, ...this.getStage() });
 
         txt(W / 2, 30, look.title, {
             fontSize: '28px', color: look.titleColor, stroke: '#000000', strokeThickness: 6,

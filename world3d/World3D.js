@@ -1,4 +1,4 @@
-// Desenha em 3D o mundo da GameScene, em um canvas atrás do canvas (transparente) do Phaser.
+// Desenha a cidade em 3D (na partida e nos menus), em um canvas atrás do canvas (transparente) do Phaser.
 // O Phaser continua dono do jogo: física, regras, HUD, textos e toque. Aqui só se copia o estado dele a cada quadro.
 //
 // Coordenadas: 1 unidade = 1 px do jogo; x é o mesmo do Phaser; y = 0 é o topo do chão (para cima é positivo);
@@ -12,6 +12,7 @@ import { buildScenery } from './scenery.js';
 const EYE_HEIGHT   = 112;   // altura do olho acima do chão: o quanto se vê do chão atrás da ação
 const EYE_DISTANCE = 520;   // distância do olho ao plano da ação: menor = perspectiva mais forte
 const NEAR = 60, FAR = 3000;
+const STROLL_SPEED = 26;    // passeio da câmera nos menus (px/s)
 const MAX_PIXEL_RATIO = 2;  // telas de celular chegam a 3–4: acima de 2 custa caro e não se nota
 
 export class World3D {
@@ -31,13 +32,14 @@ export class World3D {
 
         this.textures = new Map();   // chave da textura no Phaser → THREE.Texture
         this.panels   = new Map();   // objeto do Phaser → painel 3D
-        this.gameScene = null;
+        this.host = null;            // cena do Phaser que está usando o mundo
+        this.stroll = 0;             // relógio do passeio da câmera nos menus (s)
         this.frames = 0;             // quadros desenhados (lido pelos testes)
 
         this.panelGeometry  = new THREE.PlaneGeometry(1, 1);
         this.shadowGeometry = new THREE.CircleGeometry(0.5, 20).rotateX(-Math.PI / 2);
 
-        this.canvas.addEventListener('webglcontextlost', () => this._fallBackTo2D());
+        this.canvas.addEventListener('webglcontextlost', () => this.backTo2D());
     }
 
     // Projeção deslocada (off-axis): com o olho acima do chão, uma câmera inclinada distorceria o plano da ação.
@@ -53,57 +55,118 @@ export class World3D {
         this.camera.position.set(GAME_WIDTH / 2, EYE_HEIGHT, EYE_DISTANCE);
     }
 
-    attach(gameScene) {
-        if (this.gameScene) this.detach();
-        if (this.renderer.getContext().isContextLost()) return;   // segue em 2D
-        this.gameScene = gameScene;
+    // ── Partida: o mundo copia o estado da GameScene ──────────────────────────
+    attachGame(gs) {
+        this._show(gs, {
+            flat: [gs.backdrop, ...gs.ground.getChildren()],
+            sync: () => {
+                // A ordem define quem fica na frente quando se sobrepõem
+                this._syncPanel(gs.bottle, 1, 3);
+                gs.collectibles.getChildren().forEach(o => this._syncPanel(o, 2));
+                gs.capybaras.getChildren().forEach(o => this._syncPanel(o, 3));
+                this._syncPanel(gs.player, 4);
+            },
+            cameraX: () => gs.cameras.main.scrollX + GAME_WIDTH / 2,
+        });
+    }
 
-        // O cenário é montado uma vez e reaproveitado entre partidas
+    // ── Menus: a cidade ao fundo, com passeio lento da câmera ou parada em um ponto ──
+    // flat: imagens 2D a esconder; overlay: escurecimento, que em 3D fica mais leve para a cidade aparecer;
+    // x: posição fixa da câmera (sem ela, passeia pela fase); actors: figurantes (ver _makeActor)
+    attachMenu(scene, { flat = [], overlay = null, overlayAlpha = 0.5, x = null, actors = [] }) {
+        const cast = actors.map(a => this._makeActor(scene, a, x));
+        this._show(scene, {
+            flat, overlay, overlayAlpha,
+            sync: (seconds) => cast.forEach(a => { a.update(seconds); this._syncPanel(a, a.order); }),
+            cameraX: () => (x === null ? this._strollX() : x),
+        });
+    }
+
+    // Vai e volta pela fase. O relógio continua entre as telas, então da inicial para a escolha não há salto
+    _strollX() {
+        const first = GAME_WIDTH / 2, length = this.worldWidth - GAME_WIDTH;
+        const p = (this.stroll * STROLL_SPEED) % (2 * length);
+        return first + (p < length ? p : 2 * length - p);
+    }
+
+    // Figurante com a mesma interface que _syncPanel lê de um sprite do Phaser.
+    // screenX: posição na tela (0–480); hop: altura do pulinho; walk: velocidade (px/s), cruzando a tela sem parar
+    _makeActor(scene, { frames, fps = 8, scale, screenX, hop = 0, walk = 0, flipX = false, order = 3, sink = 0.1 }, cameraX) {
+        const size = (key) => scene.textures.get(key).getSourceImage();
+        const actor = { active: true, alpha: 1, flipX, order, texture: { key: frames[0] }, setVisible() {} };
+        actor.update = (t) => {
+            const key = frames[Math.floor(t * fps) % frames.length];
+            const h = size(key).height * scale;
+            const lap = GAME_WIDTH + 120;
+            const sx = walk ? (((screenX + walk * t + 60) % lap) + lap) % lap - 60 : screenX;
+            actor.texture.key = key;
+            actor.displayWidth = size(key).width * scale;
+            actor.displayHeight = h;
+            actor.x = cameraX - GAME_WIDTH / 2 + sx;
+            actor.y = GROUND_Y - h / 2 + h * sink - Math.abs(Math.sin(t * 5)) * hop;
+        };
+        return actor;
+    }
+
+    // ── Ligar e desligar ──────────────────────────────────────────────────────
+    _show(host, view) {
+        if (this.host) this.detach();
+        if (this.renderer.getContext().isContextLost()) return;   // segue em 2D
+        this.host = host;
+        this.view = view;
+
+        // O cenário é montado uma vez e reaproveitado
         if (!this.scenery) {
+            this.worldWidth = host.textures.get('background2').getSourceImage().width;
             this.scenery = buildScenery(THREE, {
-                groundImage: gameScene.textures.get('ground2').getSourceImage(),
-                worldWidth: gameScene.cameras.main.getBounds().width,
+                groundImage: host.textures.get('ground2').getSourceImage(),
+                worldWidth: this.worldWidth,
             });
         }
 
-        this._flat = [gameScene.backdrop, ...gameScene.ground.getChildren()];
-        this._flat.forEach(o => o.setVisible(false));
+        view.flat.forEach(o => o.setVisible(false));
+        if (view.overlay) view.overlay.setAlpha(view.overlayAlpha);
 
-        this._onResize = () => this._fitCanvas();
-        this._onSync   = (time) => this._sync(time);
-        this._onRender = () => this._render();
-        gameScene.scale.on('resize', this._onResize);
-        gameScene.events.on('postupdate', this._onSync);
+        this._onResize   = () => this._fitCanvas();
+        this._onSync     = (time, delta) => this._sync(time, delta);
+        this._onRender   = () => this._render();
+        // Só desliga se ainda for a tela atual: a próxima pode já ter assumido o canvas
+        this._onShutdown = () => { if (this.host === host) this.detach(); };
+        host.scale.on('resize', this._onResize);
+        host.events.on('postupdate', this._onSync);
         // A câmera do Phaser só acerta o scroll ao desenhar: depois de 'render' ela já é a deste quadro
-        gameScene.events.on('render', this._onRender);
-        gameScene.events.once('shutdown', () => this.detach());
+        host.events.on('render', this._onRender);
+        host.events.once('shutdown', this._onShutdown);
 
         this.canvas.style.display = 'block';
         this._fitCanvas();
-        this._sync(0);
+        this._sync(0, 0);
     }
 
     detach() {
-        const gs = this.gameScene;
-        if (!gs) return;
-        this.gameScene = null;
-        gs.scale.off('resize', this._onResize);
-        gs.events.off('postupdate', this._onSync);
-        gs.events.off('render', this._onRender);
+        const host = this.host;
+        if (!host) return;
+        this.host = null;
+        host.scale.off('resize', this._onResize);
+        host.events.off('postupdate', this._onSync);
+        host.events.off('render', this._onRender);
+        host.events.off('shutdown', this._onShutdown);
         [...this.panels.keys()].forEach(o => this._removePanel(o));
         this.canvas.style.display = 'none';
     }
 
-    // Contexto WebGL perdido no meio da partida (comum em celular com pouca memória): volta a mostrar o 2D
-    _fallBackTo2D() {
-        if (!this.gameScene) return;
-        this._flat.forEach(o => o.setVisible(true));
+    // Volta a mostrar o 2D na tela atual: botão da tela inicial, ou contexto WebGL perdido no meio da partida
+    // (comum em celular com pouca memória)
+    backTo2D() {
+        if (!this.host) return;
+        this.view.flat.forEach(o => o.setVisible(true));
+        if (this.view.overlay) this.view.overlay.setAlpha(1);
         this.panels.forEach((_, o) => { if (o.active) o.setVisible(true); });
         this.detach();
     }
 
     _fitCanvas() {
-        const r = this.gameScene.game.canvas.getBoundingClientRect();
+        const r = this.host.game.canvas.getBoundingClientRect();
         this.renderer.setSize(r.width, r.height, false);
         Object.assign(this.canvas.style, {
             left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
@@ -116,7 +179,7 @@ export class World3D {
         let tex = this.textures.get(key);
         if (!tex) {
             // Reaproveita a imagem que o Phaser já baixou (ou desenhou, no caso da moeda)
-            tex = new THREE.Texture(this.gameScene.textures.get(key).getSourceImage());
+            tex = new THREE.Texture(this.host.textures.get(key).getSourceImage());
             tex.colorSpace = THREE.SRGBColorSpace;
             tex.anisotropy = 4;
             tex.needsUpdate = true;
@@ -125,14 +188,17 @@ export class World3D {
         return tex;
     }
 
-    _addPanel(obj, z) {
+    _addPanel(obj, order) {
+        // Sem teste de profundidade: nada do cenário fica na frente da ação, e com ele a calçada esconderia os pés
+        // (como no 2D, os sprites passam alguns px abaixo da linha do chão)
         const mesh = new THREE.Mesh(this.panelGeometry, new THREE.MeshBasicMaterial({
-            transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, fog: false,
+            transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, fog: false, depthTest: false, depthWrite: false,
         }));
+        mesh.renderOrder = 10 + order;
         const shadow = new THREE.Mesh(this.shadowGeometry, new THREE.MeshBasicMaterial({
             color: 0x101418, transparent: true, depthWrite: false, fog: false,
         }));
-        mesh.position.z = z;
+        shadow.renderOrder = 5;
         this.scenery.scene.add(mesh, shadow);
         const panel = { mesh, shadow };
         this.panels.set(obj, panel);
@@ -147,23 +213,20 @@ export class World3D {
         this.panels.delete(obj);
     }
 
-    _sync(time) {
-        const gs = this.gameScene;
+    _sync(time, delta) {
         this.panels.forEach((_, o) => { if (!o.active) this._removePanel(o); });
-
-        // Deslocamentos mínimos em z só para definir quem fica na frente quando se sobrepõem
-        this._syncPanel(gs.bottle, -2);
-        gs.collectibles.getChildren().forEach(o => this._syncPanel(o, -1));
-        gs.capybaras.getChildren().forEach(o => this._syncPanel(o, 0));
-        this._syncPanel(gs.player, 1);
-
+        this.stroll += delta / 1000;
+        this.view.sync(time / 1000);
         this.scenery.update(time / 1000);
     }
 
-    _syncPanel(obj, z) {
+    // sink: quantos px o desenho passa abaixo da linha do chão quando está apoiado (padrão: 10% da altura, a folga
+    // das hitboxes da GameScene)
+    _syncPanel(obj, order, sink = obj.displayHeight * 0.1) {
         if (!obj.active) return;
         obj.setVisible(false);
-        const { mesh, shadow } = this.panels.get(obj) || this._addPanel(obj, z);
+        const panel = this.panels.get(obj) || this._addPanel(obj, order);
+        const { mesh, shadow } = panel;
         const w = obj.displayWidth, h = obj.displayHeight;
         const y = GROUND_Y - obj.y;
 
@@ -172,19 +235,25 @@ export class World3D {
         mesh.material.opacity = obj.alpha;
         // Ao piscar após dano a opacidade cai abaixo do corte: ele acompanha para o personagem não sumir
         mesh.material.alphaTest = 0.35 * obj.alpha;
-        mesh.position.set(obj.x, y, z);
+        mesh.position.set(obj.x, y, 0);
         mesh.scale.set(obj.flipX ? -w : w, h, 1);
 
         // Sombra encolhe e clareia com a altura: ajuda a ler o pulo e onde o item está
-        const lift = Math.max(0, y - h / 2);
-        const near = Math.max(0.35, 1 - lift / 220);
-        shadow.position.set(obj.x, 0.6, z);
+        const near = Math.max(0.35, 1 - Math.max(0, y - h / 2 + sink) / 220);
+        // Ponto da calçada que aparece na tela na mesma altura dos pés
+        panel.shadowZ = EYE_DISTANCE * sink / (EYE_HEIGHT + sink);
+        shadow.position.set(obj.x, 0.6, panel.shadowZ);
         shadow.scale.set(Math.min(w, 90) * 0.9 * near, 1, 17 * near);
         shadow.material.opacity = 0.42 * near * obj.alpha;
     }
 
     _render() {
-        this.camera.position.x = this.gameScene.cameras.main.scrollX + GAME_WIDTH / 2;
+        const cx = this.view.cameraX();
+        this.camera.position.x = cx;
+        // A sombra está um pouco à frente do plano da ação: sem compensar, a perspectiva a afastaria do dono
+        this.panels.forEach(({ shadow, shadowZ }, o) => {
+            shadow.position.x = cx + (o.x - cx) * (EYE_DISTANCE - shadowZ) / EYE_DISTANCE;
+        });
         this.renderer.render(this.scenery.scene, this.camera);
         this.frames++;
     }

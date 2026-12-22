@@ -36,7 +36,9 @@ com os mesmos sprites.
 
 - **O Phaser continua dono do jogo** (física, regras, HUD, toque). `World3D.js` só desenha o mundo em um canvas atrás do canvas
   transparente do Phaser, copiando a cada quadro posição, escala, quadro e alpha dos objetos da `GameScene`. Regra nova ou
-  personagem novo vale nos dois visuais. Objeto **novo** no mundo precisa de uma linha em `World3D._sync()`.
+  personagem novo vale nos dois visuais. Objeto **novo** no mundo precisa de uma linha em `World3D.attachGame()`.
+- **Todas as telas têm versão 3D:** `View3D.attachMenu(cena, {...})` troca o fundo 2D pela cidade (inicial e escolha passeiam pela
+  fase; vitória e game over usam `getStage()`, com ponto fixo e figurantes). Tela nova precisa dessa chamada.
 - 1 unidade = 1 px do jogo, y = 0 é o topo do chão, z = 0 é o plano da ação. A projeção deslocada faz z = 0 cair exatamente nos
   480×270: **não inclinar nem girar a câmera**, senão textos, HUD e colisões deixam de bater com a imagem.
 - `scenery.js`: cenário por código nas mesmas posições (x) da pintura 2D. Peças paradas entram pelo `Builder`, que funde tudo

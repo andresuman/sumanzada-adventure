@@ -133,7 +133,7 @@ class GameScene extends Phaser.Scene {
         this._scheduleNextCapy();
 
         // Visual 3D (se escolhido na tela inicial): só troca o desenho do mundo, as regras são as mesmas
-        window.View3D.attach(this);
+        window.View3D.attachGame(this);
     }
 
     update() {
