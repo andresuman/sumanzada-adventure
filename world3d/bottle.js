@@ -45,21 +45,50 @@ function labelTexture() {
     return t;
 }
 
+// Material de coisa transparente: quase invisível de frente e mais opaco onde a superfície vira de lado. É o contorno que
+// faz ler "plástico" e "água"; cor no meio faria parecer produto de limpeza
+// `shine`: luz nas partes voltadas para cima, que desenha os frisos e o ombro
+function clear({ color, center, edge, power = 2.4, shine = 0, side = THREE.FrontSide }) {
+    return new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side,
+        uniforms: { color: { value: new THREE.Color(color) }, center: { value: center }, edge: { value: edge }, power: { value: power }, shine: { value: shine } },
+        vertexShader: `
+            varying vec3 vNormal; varying vec3 vView;
+            void main() {
+                vec4 p = modelViewMatrix * vec4(position, 1.0);
+                vNormal = normalMatrix * normal; vView = -p.xyz;
+                gl_Position = projectionMatrix * p;
+            }`,
+        fragmentShader: `
+            uniform vec3 color; uniform float center; uniform float edge; uniform float power; uniform float shine;
+            varying vec3 vNormal; varying vec3 vView;
+            void main() {
+                float facing = abs(dot(normalize(vNormal), normalize(vView)));
+                gl_FragColor = vec4(color, min(0.95, mix(center, edge, pow(1.0 - facing, power)) + shine * smoothstep(0.15, 0.7, normalize(vNormal).y)));
+                #include <colorspace_fragment>
+            }`,
+    });
+}
+
 export function bottleParts() {
     const outline = profile();
     const inside = outline.filter(([, y]) => y < 86).map(([r, y]) => [Math.max(0, r - 1), y + 0.6]);
-    inside.push([13.6, 87], [0, 87]);
     const cap = new THREE.CylinderGeometry(8.6, 8.9, 9, 26).toNonIndexed();
     cap.computeVertexNormals();
     const phong = (o) => new THREE.MeshPhongMaterial({ fog: false, ...o });
-    const plastic = { transparent: true, depthWrite: false, color: 0xe4f5ff, specular: 0xffffff, shininess: 60 };
+    const streak = (start, width, opacity) => ({
+        geometry: new THREE.LatheGeometry(outline.filter(([, y]) => (y > 6 && y < 42) || (y > 75 && y < 93)).map(([r, y]) => new THREE.Vector2(r + 0.15, y)), 3, start, width),
+        material: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false }), order: ORDER + 0.3,
+    });
     return [
         // Fundo do plástico, água, frente do plástico: nesta ordem as transparências se somam certo
-        { geometry: lathe(outline), material: phong({ ...plastic, opacity: 0.45, side: THREE.BackSide }), order: ORDER },
-        { geometry: lathe(inside), material: phong({ transparent: true, depthWrite: false, color: 0x7cc8fb, emissive: 0x1f6fc0, opacity: 0.66, shininess: 20 }), order: ORDER + 0.1 },
-        { geometry: lathe(outline), material: phong({ ...plastic, opacity: 0.34 }), order: ORDER + 0.2 },
-        // Reflexo vertical do plástico, à esquerda do nome
-        { geometry: new THREE.LatheGeometry(outline.filter(([, y]) => (y > 6 && y < 42) || (y > 75 && y < 93)).map(([r, y]) => new THREE.Vector2(r + 0.15, y)), 3, -0.62, 0.17), material: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, fog: false }), order: ORDER + 0.3 },
+        { geometry: lathe(outline), material: clear({ color: 0xf2f8fb, center: 0.1, edge: 0.5, side: THREE.BackSide }), order: ORDER },
+        { geometry: lathe(inside), material: clear({ color: 0xe2f0f7, center: 0.2, edge: 0.5 }), order: ORDER + 0.1 },
+        // Superfície da água: um anel claro na altura em que ela termina
+        { geometry: new THREE.TorusGeometry(14, 0.35, 5, 36).rotateX(Math.PI / 2).translate(0, 86.4, 0), material: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, fog: false }), order: ORDER + 0.15 },
+        { geometry: lathe(outline), material: clear({ color: 0xffffff, center: 0.06, edge: 0.88, power: 2.6, shine: 0.38 }), order: ORDER + 0.2 },
+        // Reflexos verticais do plástico
+        streak(-0.62, 0.17, 0.7), streak(0.95, 0.09, 0.45),
         {
             geometry: new THREE.CylinderGeometry(LABEL.radius, LABEL.radius, LABEL.height, 40, 1, true).rotateY(Math.PI).translate(0, LABEL.y + LABEL.height / 2, 0),
             material: phong({ map: labelTexture(), specular: 0x333333, shininess: 30 }), order: ORDER,
