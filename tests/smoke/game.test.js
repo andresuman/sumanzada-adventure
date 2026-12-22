@@ -144,6 +144,7 @@ test('visual 3D: é o padrão, o botão troca na hora, vale em todas as telas e 
                 panels: View3D.world.panels.size,
                 objects: 2 + gs.capybaras.getLength() + gs.collectibles.getLength(),
                 models: [gs.bottle, gs.capybaras.getChildren()[0], gs.collectibles.getChildren()[0], gs.player].map(o => !!View3D.world.panels.get(o).model),
+                triangles: View3D.world.renderer.info.render.triangles,
                 playerHidden: !gs.player.visible,
                 backdropHidden: !gs.backdrop.visible,
             });
@@ -152,6 +153,7 @@ test('visual 3D: é o padrão, o botão troca na hora, vale em todas as telas e 
     s.projected.forEach((v, i) => assert.ok(Math.abs(v - s.expected[i]) < 0.5, `painel em ${s.projected}, sprite em ${s.expected}`));
     assert.equal(s.panels, s.objects, 'cada objeto do jogo deve ter um painel');
     assert.deepEqual(s.models, [true, true, true, false], 'garrafa, capivara e item são modelos 3D; o personagem segue em imagem');
+    assert.ok(s.triangles < 250000, `cena pesada demais para celular: ${s.triangles} triângulos`);
     assert.ok(s.playerHidden && s.backdropHidden, 'o desenho 2D deve ficar escondido');
 
     await g.game(() => { const gs = window.__game.scene.getScene('GameScene'); gs.lives = 1; gs.loseLife(); });

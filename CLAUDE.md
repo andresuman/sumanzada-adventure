@@ -45,9 +45,11 @@ capivaras em Three.js, com os personagens nos mesmos sprites.
   em poucas malhas. Nada na frente de z = 0, para não esconder capivara ou item.
 - Estilo do cenário: formas simples e cores chapadas. **Sem textos ou detalhes miúdos** que destoem (única exceção: o nome na fachada do Balneário);
   pontos da cidade são referência reconhecível, não protagonistas.
-- **Modelos:** `models.js` troca a imagem por um modelo 3D conforme a chave da textura: `item_*` (a própria imagem ganha espessura e gira;
-  item novo não exige nada), `bottle2` (sólido de revolução a partir do contorno) e `capy_*` (modelo low-poly com patas animadas). Os
-  personagens continuam em imagem, de propósito: é o desenho que os torna reconhecíveis.
+- **Modelos:** `models.js` troca a imagem por um modelo 3D conforme a chave da textura. Itens são esculpidos em `items.js` (um por
+  `item_*`, com a frente em +z; o balanço nunca mostra as costas) e a capivara em `capybara.js`, com as ferramentas de `sculpt.js`
+  (`Sculpt` junta peças coloridas, `loft` faz corpos contínuos). **Item novo sem modelo** usa a própria imagem com espessura até ser
+  esculpido. A garrafa é um sólido de revolução da imagem. Os personagens continuam em imagem, de propósito: é o desenho que os torna
+  reconhecíveis.
 - **Interface:** `Interface3D.js` redesenha textos, cards, corações e botões na resolução do aparelho, com a fonte Fredoka, em um
   canvas acima; o do Phaser fica com opacidade 0, mas ainda recebe toque. Texto novo aparece sozinho. `Graphics` do Phaser não
   é copiado: a cena precisa dar a versão 3D em `objeto.draw3D = (ctx) => {...}`.

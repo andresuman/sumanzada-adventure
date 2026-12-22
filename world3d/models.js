@@ -1,9 +1,15 @@
 // Modelos 3D dos objetos do jogo que não são personagens: itens, garrafa e capivara.
+// Capivara e itens são esculpidos por código (capybara.js, items.js); a garrafa nasce da própria imagem.
 // Os personagens continuam em imagem: é o desenho do rosto e da roupa que faz a família se reconhecer.
 //
 // Cada modelo é criado por objeto do Phaser e devolve { root, update(obj, y, seconds) }: y é a altura do centro do
 // sprite acima do chão. Geometrias e materiais são compartilhados entre objetos iguais.
 import * as THREE from '../vendor/three-0.185.0/three.module.min.js';
+import { Capybara, capybaraParts } from './capybara.js';
+import { SCULPTED_ITEMS } from './items.js';
+
+// Escala dos sprites de item no Collectibles.js: os modelos esculpidos são feitos em px do jogo para ela
+const ITEM_SCALE = 0.25;
 
 export class Models {
     constructor(textureOf, imageOf) {
@@ -25,30 +31,35 @@ export class Models {
         return this.shared.get(key);
     }
 
-    // ── Itens: a imagem ganha espessura e gira ────────────────────────────────
+    // ── Itens ─────────────────────────────────────────────────────────────────
+    // Cada item conhecido tem um modelo esculpido (items.js). Item novo ainda sem modelo usa a própria imagem com espessura
     _item(key) {
-        const { geometry, material, height } = this._once(key, () => {
-            const image = this.imageOf(key), { geometry: extruded, rim } = extrudeImage(image);
-            return {
-                geometry: extruded,
-                height: image.height,
-                // As faces não recebem luz: girando, metade da volta ficaria escura e o item perderia a cor
-                material: [
-                    new THREE.MeshBasicMaterial({ map: this.textureOf(key), alphaTest: 0.5, side: THREE.DoubleSide, fog: false }),
-                    new THREE.MeshLambertMaterial({ color: rim, side: THREE.DoubleSide, fog: false }),
-                ],
-            };
-        });
+        const sculpted = SCULPTED_ITEMS[key];
+        const { geometry, material, unit } = this._once(key, () => (sculpted
+            ? { ...sculpted(), unit: ITEM_SCALE }
+            : { ...this._extruded(key), unit: 1 }));
         const root = new THREE.Mesh(geometry, material);
         return {
             root,
             update(obj, y, seconds) {
                 root.position.set(obj.x, y, 0);
-                root.scale.setScalar(obj.displayHeight / height);
-                // Gira mais devagar quando está de frente, para dar tempo de reconhecer o que é; a posição defasa os vizinhos
-                const t = seconds * 1.7 - obj.x * 0.012;
-                root.rotation.y = t - 0.42 * Math.sin(2 * t);
+                root.scale.setScalar(obj.scaleY / unit);
+                // Balança de um lado para o outro em vez de dar a volta: de costas não se reconhece o que é. A posição defasa
+                // os vizinhos, e a fileira ondula
+                root.rotation.set(0.12, Math.sin(seconds * 1.9 - obj.x * 0.02) * 0.85, 0);
             },
+        };
+    }
+
+    _extruded(key) {
+        const { geometry, rim } = extrudeImage(this.imageOf(key));
+        return {
+            geometry,
+            // As faces não recebem luz: girando, metade da volta ficaria escura e o item perderia a cor
+            material: [
+                new THREE.MeshBasicMaterial({ map: this.textureOf(key), alphaTest: 0.5, side: THREE.DoubleSide, fog: false }),
+                new THREE.MeshLambertMaterial({ color: rim, side: THREE.DoubleSide, fog: false }),
+            ],
         };
     }
 
@@ -162,102 +173,4 @@ function toGeometry(pos, uv) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
     return g;
-}
-
-// ── Capivara ──────────────────────────────────────────────────────────────────
-// Medidas em px do jogo, olhando para a esquerda, com os pés em y = 0. O tamanho acompanha o sprite (61×44)
-
-const FUR = 0xa8683a, FUR_DARK = 0x7f4a28, FUR_LIGHT = 0xc08350, SNOUT = 0x5e3820, HOOF = 0x3f2817;
-
-function capybaraParts() {
-    const color = new THREE.Color();
-    // Junta peças simples em uma malha facetada com cor por vértice, no mesmo estilo do cenário
-    const merge = (pieces) => {
-        const pos = [], col = [];
-        pieces.forEach(([geo, hex, x, y, z, sx, sy, sz, rz = 0]) => {
-            const g = (geo.index ? geo.toNonIndexed() : geo.clone())
-                .applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z),
-                    new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz)), new THREE.Vector3(sx, sy, sz)));
-            pos.push(...g.attributes.position.array);
-            color.set(hex);
-            for (let i = 0; i < g.attributes.position.count; i++) col.push(color.r, color.g, color.b);
-        });
-        const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-        g.computeVertexNormals();
-        return g;
-    };
-    const ball = new THREE.IcosahedronGeometry(1, 2), small = new THREE.IcosahedronGeometry(1, 1);
-    const block = new THREE.BoxGeometry(1, 1, 1), leg = new THREE.CylinderGeometry(1, 0.72, 1, 7);
-    return {
-        material: new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }),
-        dark: new THREE.MeshBasicMaterial({ color: 0x16100c, fog: false }),
-        shine: new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }),
-        body: merge([
-            [ball, FUR, 7, 21, 0, 19, 13.5, 12.5],                    // garupa
-            [ball, FUR, -5, 21, 0, 16, 12, 11.5],                     // peito
-            [ball, FUR_LIGHT, 1, 14.5, 0, 17, 6.5, 10.5],             // barriga
-            [small, FUR_DARK, 25.5, 19, 0, 2, 2.6, 2],                // toco de rabo
-        ]),
-        head: merge([                                                 // origem no pescoço
-            [ball, FUR, -1, 1, 0, 10, 9, 8.2],
-            [ball, FUR, -8, 0, 0, 10.5, 8, 7.4],
-            [ball, FUR_LIGHT, -9, -4, 0, 8, 4.2, 6.4],
-            [block, SNOUT, -17.2, 0.8, 0, 3.4, 8.4, 10.4, -0.08],     // focinho quadrado, a marca da capivara
-            [small, HOOF, -19.2, 2.6, 2.6, 0.9, 1.2, 1.3], [small, HOOF, -19.2, 2.6, -2.6, 0.9, 1.2, 1.3],
-            [small, FUR_DARK, 1.5, 9.4, 5, 2.2, 3, 1.6], [small, FUR_DARK, 1.5, 9.4, -5, 2.2, 3, 1.6],
-        ]),
-        leg: merge([[leg, FUR_DARK, 0, -5.5, 0, 3.7, 12, 3.7], [block, HOOF, -0.8, -12.2, 0, 6, 2.4, 5]]),
-        eye: small,
-        lid: block,
-    };
-}
-
-class Capybara {
-    constructor(parts) {
-        this.root = new THREE.Group();
-        this.root.rotation.y = 0.42;        // um pouco virada para a câmera: mostra o rosto
-        this.torso = new THREE.Group();
-        this.head = new THREE.Group();
-        this.head.position.set(-17, 28, 0);
-        const mesh = (geometry, material, parent, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => {
-            const m = new THREE.Mesh(geometry, material);
-            m.position.set(x, y, z); m.scale.set(sx, sy, sz);
-            parent.add(m);
-            return m;
-        };
-        mesh(parts.body, parts.material, this.torso);
-        mesh(parts.head, parts.material, this.head);
-        this.open = [6.9, -6.9].flatMap(z => [
-            mesh(parts.eye, parts.dark, this.head, -5.6, 4.2, z, 1.7, 1.9, 1.3),
-            mesh(parts.eye, parts.shine, this.head, -6.2, 4.9, z + Math.sign(z) * 1.05, 0.55),
-        ]);
-        this.closed = [7.6, -7.6].map(z => mesh(parts.lid, parts.dark, this.head, -5.6, 3.6, z, 4, 0.9, 1));
-        this.legs = [[-11, 5.5, 0], [-9, -5.5, Math.PI], [14, 6, Math.PI], [16, -6, 0]].map(([x, z, phase]) =>
-            Object.assign(mesh(parts.leg, parts.material, this.root, x, 13.4, z), { phase }));
-        this.torso.add(this.head);
-        this.root.add(this.torso);
-    }
-
-    update(obj) {
-        const resting = obj.texture.key.startsWith('capy_flat');
-        const s = resting ? this.size : (this.size = obj.displayWidth / 61);
-        this.root.position.set(obj.x, 0, 0);
-        this.root.scale.set(obj.flipX ? -s : s, s, s);
-
-        // As patas seguem a distância andada, e não o relógio: não patinam quando ela acelera
-        const step = obj.x * 0.17;
-        this.legs.forEach(l => {
-            l.visible = !resting;
-            l.rotation.z = Math.sin(step + l.phase) * 0.5;
-        });
-        // Pisada, ela deita e fecha os olhos: descansa em vez de se machucar
-        this.torso.position.y = resting ? -7.5 : Math.abs(Math.sin(step)) * 0.9;
-        this.torso.scale.set(resting ? 1.08 : 1, resting ? 0.84 : 1, 1);
-        this.head.rotation.z = resting ? 0.2 : Math.sin(step * 2) * 0.03;
-        this.head.position.y = resting ? 21 : 28;
-        this.open.forEach(m => { m.visible = !resting; });
-        this.closed.forEach(m => { m.visible = resting; });
-    }
 }
