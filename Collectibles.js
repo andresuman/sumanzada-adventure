@@ -150,6 +150,31 @@ const COLLECTIBLE_TYPES = {
         // Arpejo curto; cada nota é [frequência Hz, atraso em s]
         sfx: { wave: 'square', gain: 0.13, notes: [[988, 0], [1319, 0.07]] },
     },
+    chefhat: {
+        texture: 'item_chefhat',   // chave da textura no Phaser
+        label:   'chapéu de chef',
+        size:    96,               // lado (px) da textura gerada por `draw`
+        scale:   0.25,             // 96px -> 24px no jogo (perto do tamanho da moeda)
+        value:   50,               // pontos por item
+        groupBonus: 100,           // bônus ao pegar todos os itens de um grupo
+        color:   '#ffffff',        // branco do chapéu — cor do texto flutuante e do contador no HUD
+        spin:    false,            // chapéu não gira como a moeda
+        // Arpejo curto; cada nota é [frequência Hz, atraso em s]
+        sfx: { wave: 'square', gain: 0.13, notes: [[988, 0], [1319, 0.07]] },
+        // Contorno escuro primeiro, branco por cima
+        draw(g) {
+            const puffs = [[24, 36, 19], [48, 26, 22], [72, 36, 19], [36, 46, 17], [60, 46, 17]];
+            g.fillStyle(0x1b2440, 1);
+            puffs.forEach(([x, y, r]) => g.fillCircle(x, y, r + 4));
+            g.fillRect(20, 46, 56, 44);
+            g.fillStyle(0xffffff, 1);
+            puffs.forEach(([x, y, r]) => g.fillCircle(x, y, r));
+            g.fillRect(24, 46, 48, 40);
+            g.fillStyle(0xc9d4ea, 1);
+            [34, 47, 60].forEach(x => g.fillRect(x, 48, 3, 18));        // pregas
+            g.fillStyle(0x1b2440, 1); g.fillRect(24, 68, 48, 3);        // borda da faixa
+        },
+    },
 };
 
 // Grupos de itens ao longo da fase (x em px do mundo).

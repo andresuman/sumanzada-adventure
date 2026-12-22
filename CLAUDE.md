@@ -75,7 +75,7 @@ BootScene → TitleScene → CharacterSelectScene → GameScene + HUDScene (para
 
 - `CHARACTERS` (`Characters.js`): `key`, `name`, `collectible`. `BootScene`, `GameScene` e a seleção leem
   daí. As chaves dos arquivos são antigas e não foram renomeadas: `andre`=Dedé, `thais`=Tatá, `rafinha`,
-  `marcela`=Pitu e Amora (ela passeia com a cachorra no sprite; hitbox mais larga), `marilia`=Pitcha, `solange`=Gê, `texaco`=Caco, `gianluca`=Gianluca (bicicleta: o "andar" é a pedalada), `livia`=Lívia (bailarina: o "andar" é a dança), `zancan`=Zanca.
+  `marcela`=Pitu e Amora (ela passeia com a cachorra no sprite; hitbox mais larga), `marilia`=Pitcha, `solange`=Gê, `texaco`=Caco, `gianluca`=Gianluca (bicicleta: o "andar" é a pedalada), `livia`=Lívia (bailarina: o "andar" é a dança), `zancan`=Zanca, `giancarlo`=Gian.
 - `COLLECTIBLE_TYPES` (`Collectibles.js`): um tipo por item (`texture`, `value`, `groupBonus`, `color`, `sfx` e `draw`
   **ou** `image`). `coin` é o item padrão (fallback). `COLLECTIBLE_LAYOUT` é igual para todos.
 - **Personagem novo:** PNGs `assets/<chave>_idle.png` + `<chave>_walk1..4.png` (altura 302 px, fundo transparente,

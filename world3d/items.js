@@ -386,6 +386,31 @@ function footballHelmet() {
     return { geometry: g, material: paint(new Sculpt()).material };
 }
 
+// ── Chapéu de chef: faixa reta com pregas e a parte de cima fofa, em gomos ──
+function chefHat() {
+    const s = new Sculpt(), WHITE = new THREE.Color(0xffffff), CREASE = new THREE.Color(0xb4c0d8), LOBES = 9;
+    // Contorno da parte fofa, da faixa até o centro do topo: [raio, altura]
+    const PUFF = [[8.2, -2.2], [9.4, -0.8], [11.8, 1.4], [13.2, 4.4], [13.1, 7.4], [11.2, 10], [7.8, 11.6], [3.8, 12.2], [0, 11.9]];
+    const lobe = (a) => Math.abs(Math.cos(a * LOBES / 2)) ** 0.55;             // 1 no meio do gomo, 0 na dobra
+    s.add(sheet((u, v) => {
+        const a = u * Math.PI * 2, f = v * (PUFF.length - 1), i = Math.min(PUFF.length - 2, Math.floor(f)), t = f - i;
+        const r = PUFF[i][0] + (PUFF[i + 1][0] - PUFF[i][0]) * t, y = PUFF[i][1] + (PUFF[i + 1][1] - PUFF[i][1]) * t;
+        const k = 0.88 + 0.14 * lobe(a), dip = (1 - lobe(a)) * Math.min(1, r / 6);
+        return [Math.sin(a) * r * k, y - dip * (y > 6 ? 1.1 : 0), Math.cos(a) * r * k];
+    }, 72, 16), (x, y, z) => CREASE.clone().lerp(WHITE, Math.min(1, 0.25 + lobe(Math.atan2(x, z)) * 1.05)));
+    // Faixa com pregas verticais e a barra dobrada embaixo
+    s.add(sheet((u, v) => {
+        const a = u * Math.PI * 2, r = 8.5 + 0.22 * Math.cos(a * 22);
+        return [Math.sin(a) * r, -11.5 + v * 9.6, Math.cos(a) * r];
+    }, 88, 1), (x, y, z) => (Math.cos(Math.atan2(x, z) * 22) > -0.35 ? WHITE : CREASE));
+    s.add(new THREE.CylinderGeometry(8.95, 8.95, 2.6, 36, 1, true), WHITE, { y: -10.4 });
+    s.add(new THREE.TorusGeometry(8.95, 0.22, 4, 36).rotateX(Math.PI / 2), 0x8f9dbb, { y: -9.1 });
+    s.add(ball, 0x9aa6bf, { y: -9.5, sx: 8.3, sy: 0.3, sz: 8.3 });            // fundo, visto por baixo
+    const hat = paint(s);
+    hat.material.emissive.set(0x3c404c);      // o verde refletido do gramado mancharia o branco
+    return hat;
+}
+
 // Itens que ficam de propósito como o próprio desenho com espessura de moeda. Rosto de gente: esculpido, perde a semelhança.
 // O valor é a cor da borda
 export const COIN_ITEMS = { item_rayconniff: 0xb9c0c8 };
@@ -400,4 +425,5 @@ export const SCULPTED_ITEMS = {
     item_sushi: salmonSushi,
     item_ballet: balletShoe,
     item_helmet: footballHelmet,
+    item_chefhat: chefHat,
 };
