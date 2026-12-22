@@ -81,7 +81,9 @@ class Builder {
 
 export function buildScenery(THREE, { groundImage, worldWidth }) {
     const T = THREE;
-    const rnd = seededRandom(1926);
+    // Cada trecho da cidade recomeça o próprio sorteio: mexer em um não muda as árvores dos outros
+    let rnd = seededRandom(1);
+    const section = (seed) => { rnd = seededRandom(seed); };
     const range = (a, b) => a + rnd() * (b - a);
     const pick = (list) => list[Math.floor(rnd() * list.length)];
 
@@ -181,76 +183,124 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     for (let x = X0; x < X1; x += CHUNK / 2) land.box(x + CHUNK / 4, -12, SIDEWALK_FRONT + 106, CHUNK / 2, 2, 200, C.asphalt);
 
     // ── Entrada da cidade: portal enxaimel (x 0–450) ──────────────────────────
+    section(1);
     portal(250, -105);
     function portal(cx, z) {
-        const tower = (x) => {
-            const r = 47, h = 104;
-            const ring = (radius, y, height, color) =>
-                city.add(cyl8, color, { x, y: y + height / 2, z, sx: radius, sy: height, sz: radius, ry: Math.PI / 8 });
-            ring(r, 0, h, C.cream);
-            ring(r + 1.5, 0, 10, C.stone);
-            [44, 98].forEach(y => ring(r + 1.2, y, 5, C.timber));
-            // Vigas, janelas e o "X" do enxaimel nas três faces que a câmera vê
-            [-1, 0, 1].forEach(f => {
-                const a = f * Math.PI / 4, apothem = r * Math.cos(Math.PI / 8) + 0.8, w = 2 * r * Math.sin(Math.PI / 8);
-                const at = (u, y, bw, bh, color, rz = 0) => city.box(
-                    x + Math.sin(a) * apothem + Math.cos(a) * u, y, z + Math.cos(a) * apothem - Math.sin(a) * u,
-                    bw, bh, 2, color, { ry: a, rz, y: y + bh / 2 });
-                at(-w / 2, 0, 4, h, C.timber); at(w / 2, 0, 4, h, C.timber);
-                at(0, 58, w * 0.62, 30, C.timber); at(-w * 0.15, 61, w * 0.22, 24, C.glass); at(w * 0.15, 61, w * 0.22, 24, C.glass);
-                at(0, 10, 3, 40, C.timber, 0.62); at(0, 10, 3, 40, C.timber, -0.62);
-            });
-            city.add(cone8, C.roof, { x, y: h + 20, z, sx: r + 13, sy: 40, sz: r + 13, ry: Math.PI / 8 });
-            ring(22, h + 14, 42, C.cream);
-            ring(23, h + 26, 3, C.timber); ring(23, h + 52, 4, C.timber);
-            [-1, 0, 1].forEach(f => city.box(x + Math.sin(f * 0.785) * 20.6, h + 31, z + Math.cos(f * 0.785) * 20.6, 9, 17, 2, C.glass, { ry: f * 0.785 }));
-            city.add(cone8, C.roof, { x, y: h + 84, z, sx: 29, sy: 58, sz: 29, ry: Math.PI / 8 });
-            city.add(cyl8, C.metal, { x, y: h + 118, z, sx: 1, sy: 14, sz: 1 });
+        const WALL = new T.Color(1.05, 1.05, 1.08), TIMBER = 0x38231b, TILE = 0xd9602f, STONE = 0xb3a68f, FACES = [-1, 0, 1];
+        // Porta ou janela de topo em arco
+        const archShape = (w, h) => {
+            const sh = new T.Shape();
+            sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, h - w / 2);
+            sh.absarc(0, h - w / 2, w / 2, 0, Math.PI, false);
+            sh.closePath();
+            return new T.ExtrudeGeometry(sh, { depth: 1.6, bevelEnabled: false, curveSegments: 5 });
         };
-        tower(cx - 138); tower(cx + 138);
 
-        // Passagem com dois arcos por onde entra a estrada
-        const half = 92, wall = new T.Shape();
-        wall.moveTo(-half, 0); wall.lineTo(half, 0); wall.lineTo(half, 98); wall.lineTo(-half, 98); wall.closePath();
-        [-44, 44].forEach(ax => {
-            const arch = new T.Path();
-            arch.moveTo(ax - 36, 0); arch.lineTo(ax - 36, 42);
-            arch.absarc(ax, 42, 36, Math.PI, 0, true);
-            arch.lineTo(ax + 36, 0); arch.closePath();
-            wall.holes.push(arch);
-        });
-        city.add(new T.ExtrudeGeometry(wall, { depth: 34, bevelEnabled: false, curveSegments: 8 }), C.cream, { x: cx, z: z - 17 });
-        city.box(cx, 82, z + 18, half * 2, 5, 3, C.timber);
-        for (let u = -80; u <= 80; u += 20) city.box(cx + u, 84, z + 18, 3, 15, 3, C.timber);
-        // Telhado de duas águas e o frontão central
-        const roof = new T.Shape();
-        roof.moveTo(-34, 0); roof.lineTo(34, 0); roof.lineTo(0, 34); roof.closePath();
-        city.add(new T.ExtrudeGeometry(roof, { depth: half * 2, bevelEnabled: false }), C.roof, { x: cx - half, y: 97, z, ry: Math.PI / 2 });
-        const gable = new T.Shape();
-        gable.moveTo(-44, 0); gable.lineTo(44, 0); gable.lineTo(0, 52); gable.closePath();
-        city.add(new T.ExtrudeGeometry(gable, { depth: 30, bevelEnabled: false }), C.cream, { x: cx, y: 90, z: z - 4 });
-        [-1, 1].forEach(s => {
-            city.box(cx + s * 23, 0, z + 12, 70, 5, 42, C.roofDark, { y: 118, rz: -s * 0.868 });
-            city.box(cx + s * 15, 92, z + 27, 3, 30, 2, C.timber);
-        });
-        city.box(cx, 92, z + 27, 3, 44, 2, C.timber);
+        const tower = (x) => {
+            // Tronco octogonal com uma face virada para a câmera
+            const ring = (r0, r1, y, h, color) => city.add(new T.CylinderGeometry(r1, r0, h, 8).rotateY(Math.PI / 8), color, { x, y: y + h / 2, z });
+            // Desenha nas três faces visíveis de um andar de raio r; u = deslocamento na largura da face
+            const onFaces = (r, draw) => FACES.forEach(f => {
+                const a = f * Math.PI / 4, ap = r * Math.cos(Math.PI / 8) + 0.6, w = 2 * r * Math.sin(Math.PI / 8);
+                const spot = (u) => ({ x: x + Math.sin(a) * ap + Math.cos(a) * u, z: z + Math.cos(a) * ap - Math.sin(a) * u, ry: a });
+                const plank = (u, y, bw, bh, color, rz = 0) => city.box(0, 0, 0, bw, bh, 1.8, color, { ...spot(u), y: y + bh / 2, rz });
+                const cross = (y0, y1, half) => [1, -1].forEach(d => plank(0, (y0 + y1) / 2 - 1, Math.hypot(half * 2, y1 - y0), 2, TIMBER, d * Math.atan2(y1 - y0, half * 2)));
+                draw({ f, w, plank, cross, arch: (g, y, color) => city.add(g, color, { ...spot(0), y }) });
+            });
 
-        // Estrada que atravessa o portal e some no vale
-        [-44, 44].forEach(ax => { for (let d = 0; d < 9; d++) land.box(cx + ax, -1.4, -62 - d * 60, 62, 2, 61, C.asphalt); });
-        for (let d = 0; d < 16; d++) land.box(cx, -1.2, -50 - d * 34, 4, 2.2, 18, 0xe9c23a);
-        [-1, 1].forEach(s => bush(cx + s * 6, z + 42, 9, 0x3b8c33));
+            // Térreo, com base de pedra, porta e janelas em arco
+            ring(46, 46, 0, 58, WALL); ring(48, 48, 0, 7, STONE);
+            const door = archShape(16, 38), window = archShape(13, 24);
+            onFaces(46, ({ f, w, plank, cross, arch }) => {
+                [-w / 2, w / 2].forEach(u => plank(u, 7, 3, 51, TIMBER));
+                if (f === 0) { arch(door, 7, 0x5b3324); return; }
+                arch(window, 24, C.glass);
+                plank(0, 21.5, w * 0.62, 2, TIMBER);
+                cross(8, 21, w * 0.3);
+            });
+            // Andar de cima, mais largo: pares de janelas sobre os painéis em "X"
+            ring(47, 51, 56, 4, TIMBER); ring(51, 51, 58, 60, WALL);
+            onFaces(51, ({ w, plank, cross }) => {
+                [-w / 2, w / 2].forEach(u => plank(u, 58, 3.2, 60, TIMBER));
+                [58, 87, 109].forEach(y => plank(0, y, w, 2.4, TIMBER));
+                cross(61, 87, w * 0.44);
+                [-1, 1].forEach(d => { plank(d * w * 0.21, 88, w * 0.37, 21, TIMBER); plank(d * w * 0.21, 90, w * 0.27, 17.5, C.glass); });
+            });
+            // Beiral escuro, saia do telhado, torreão e ponta
+            ring(55, 63, 115, 5, TIMBER); ring(63, 21, 120, 24, TILE);
+            ring(20.5, 20.5, 140, 33, WALL);
+            onFaces(20.5, ({ w, plank }) => {
+                [-w / 2, w / 2].forEach(u => plank(u, 142, 2, 31, TIMBER));
+                plank(0, 150, w, 1.8, TIMBER);
+                plank(0, 152, w * 0.66, 17, C.glass);
+            });
+            ring(22, 30, 171, 4, TIMBER); ring(30, 16, 175, 6, 0x9c4526);
+            city.add(cone8, TILE, { x, y: 199, z, sx: 17, sy: 40, sz: 17, ry: Math.PI / 8 });
+        };
+        tower(cx - 134); tower(cx + 134);
+
+        // Passagem: dois arcos baixos com moldura de pedra e um pilar fino no meio
+        const HALF = 88, SPAN = 38, SPRING = 46, RISE = 18;
+        const archPath = (Path, ax, grow) => {
+            const p2 = new Path();
+            p2.moveTo(ax - SPAN - grow, 0); p2.lineTo(ax - SPAN - grow, SPRING);
+            p2.absellipse(ax, SPRING, SPAN + grow, RISE + grow, Math.PI, 0, true);
+            p2.lineTo(ax + SPAN + grow, 0); p2.closePath();
+            return p2;
+        };
+        const wall = new T.Shape();
+        wall.moveTo(-HALF, 0); wall.lineTo(HALF, 0); wall.lineTo(HALF, 76); wall.lineTo(-HALF, 76); wall.closePath();
+        [-43, 43].forEach(ax => {
+            wall.holes.push(archPath(T.Path, ax, 0));
+            const frame = archPath(T.Shape, ax, 4);
+            frame.holes.push(archPath(T.Path, ax, 0));
+            city.add(new T.ExtrudeGeometry(frame, { depth: 38, bevelEnabled: false, curveSegments: 10 }), STONE, { x: cx, z: z - 19 });
+        });
+        city.add(new T.ExtrudeGeometry(wall, { depth: 34, bevelEnabled: false, curveSegments: 10 }), WALL, { x: cx, z: z - 17 });
+
+        // Telhado de duas águas, com o frontão grande no centro
+        const prism = (half, h) => {
+            const sh = new T.Shape();
+            sh.moveTo(-half, 0); sh.lineTo(half, 0); sh.lineTo(0, h); sh.closePath();
+            return sh;
+        };
+        city.box(cx, 73, z, HALF * 2, 3.5, 56, TIMBER);
+        city.add(new T.ExtrudeGeometry(prism(29, 27), { depth: HALF * 2, bevelEnabled: false }), TILE, { x: cx - HALF, y: 76, z, ry: Math.PI / 2 });
+        const GW = 50, GH = 50, GY = 74, front = z + 27;
+        city.add(new T.ExtrudeGeometry(prism(GW, GH), { depth: 40, bevelEnabled: false }), WALL, { x: cx, y: GY, z: front - 40 });
+        const slope = Math.atan2(GH, GW), len = Math.hypot(GW, GH) + 9;
+        [-1, 1].forEach(d => {
+            // Água do telhado do frontão e, na frente dela, o beiral escuro
+            city.box(0, 0, 0, len, 4, 46, TILE, { x: cx + d * GW * 0.52, y: GY + GH / 2 + 2.4, z: front - 20, rz: -d * slope });
+            city.box(0, 0, 0, len, 5.5, 3, TIMBER, { x: cx + d * GW * 0.52, y: GY + GH / 2 + 1.6, z: front + 3, rz: -d * slope });
+        });
+        const strut = (xa, ya, xb, yb) => city.box(0, 0, 0, Math.hypot(xb - xa, yb - ya), 2, 1.6, TIMBER,
+            { x: cx + (xa + xb) / 2, y: GY + (ya + yb) / 2, z: front + 0.8, rz: Math.atan2(yb - ya, xb - xa) });
+        strut(-46, 3, 46, 3); strut(-24, 25, 24, 25); strut(0, 25, 0, 46);
+        [-1, 1].forEach(d => { strut(d * 20, 3, d * 20, 27); strut(0, 26, d * 11, 37); strut(d * 20, 19, d * 34, 4); });
+
+        // Estrada que atravessa o portal e some no vale, com o canteiro de pedra no meio
+        [-43, 43].forEach(ax => { for (let d = 0; d < 10; d++) land.box(cx + ax, -1.4, -60 - d * 60, 76, 2, 61, C.asphalt); });
+        [-1, 1].forEach(d => land.box(cx + d * 10, -1.2, -330, 2.4, 2.2, 400, 0xe9b93a));
+        land.box(cx, 0, z + 44, 15, 7, 52, STONE);
+        [30, 46, 62].forEach((dz, i) => bush(cx - 2, z + dz, 7 + (i % 2) * 2, pick(GREENS)));
     }
-    [[8, -58, 26], [42, -52, 22], [172, -58, 20], [330, -56, 20], [452, -60, 22]].forEach(([x, z, r]) => bush(x, z, r, C.purple));
-    [[74, -54, 17], [-22, -50, 20], [424, -52, 15]].forEach(([x, z, r]) => bush(x, z, r, C.redLeaf));
-    for (let i = 0; i < 16; i++) pine(range(-260, 60), range(-420, -190), range(130, 230));
+    [[4, -56, 24], [174, -56, 17], [450, -58, 21]].forEach(([x, z, r]) => bush(x, z, r, C.purple));
+    [[70, -54, 16], [-26, -50, 19]].forEach(([x, z, r]) => bush(x, z, r, C.redLeaf));
+    bush(338, -54, 12, 0x3b8c33);
+    // Pinheiros altos atrás do portal, mais fechados do lado direito
+    for (let i = 0; i < 12; i++) pine(range(-280, 40), range(-420, -190), range(120, 200));
+    for (let i = 0; i < 16; i++) pine(range(420, 600), range(-400, -190), range(170, 260));
 
     // ── Bosque (x 450–800) ────────────────────────────────────────────────────
-    for (let i = 0; i < 18; i++) tree(range(480, 590), range(-250, -75), range(120, 215));
+    section(2);
+    for (let i = 0; i < 16; i++) tree(range(515, 595), range(-250, -75), range(120, 215));
     for (let i = 0; i < 14; i++) tree(range(770, 1000), range(-560, -400), range(110, 180));
     bush(505, -48, 15, 0x3b8c33); bush(560, -46, 12, 0x4b9c3c); bush(612, -50, 15, 0x2f7a2c);
 
     // ── Letreiro ÁGUAS DE LINDÓIA na outra margem do lago (x 805–1415) ────────
     // Como o da praça: letras de tamanhos e alturas diferentes, umas na frente das outras, cada uma na sua base
+    section(3);
     cityName(1110, -232);
     function cityName(cx, z) {
         const K = 0.55, PLATFORM = 12, DEPTH = 11;
@@ -338,10 +388,11 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     for (let i = 0; i < 4; i++) city.box(620 + i * 18, 14, -349, 5, 34, 2, C.glass);
     [770, 1150, 1410].forEach((x, i) => palm(x, -330 - i * 12, 150));
     for (let i = 0; i < 26; i++) tree(range(980, 1520), range(-430, -310), range(80, 150));
-    for (let i = 0; i < 9; i++) tree(range(1425, 1500), range(-300, -245), range(95, 150));
+    for (let i = 0; i < 9; i++) tree(range(1440, 1510), range(-375, -345), range(95, 150));
     for (let x = 900; x < 1480; x += 34) bush(x, -292, range(9, 13), pick(GREENS));
 
     // ── Centro: prédios, morro do Cristo, carros antigos e ponte (x 1500–2050) ─
+    section(4);
     function building(x, z, w, h, d, color, bands, floors) {
         city.box(x, 0, z, w, h, d, color);
         city.box(x, h, z, w + 5, 5, d + 5, C.white);
@@ -429,7 +480,8 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     }
 
     // ── Praça e Balneário Municipal (x 2200–2972) ─────────────────────────────
-    for (let i = 0; i < 9; i++) tree(range(2255, 2330), range(-240, -75), range(105, 185));
+    section(5);
+    for (let i = 0; i < 9; i++) tree(range(2255, 2305), range(-240, -90), range(95, 155));
     for (let i = 0; i < 12; i++) tree(range(2110, 2330), range(-340, -255), range(105, 195));
     balneario(2560, -270);
     function balneario(cx, z) {
@@ -478,6 +530,7 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     }
 
     // ── Morros ────────────────────────────────────────────────────────────────
+    section(6);
     const hill = new T.IcosahedronGeometry(1, 3);
     const hills = [
         [-420, -1000, 420, 300], [60, -1250, 460, 330], [480, -1050, 380, 300], [900, -1250, 480, 290], [1330, -1150, 380, 230],
@@ -581,6 +634,7 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     water.position.y = WATER_Y;
     scene.add(water);
 
+    section(7);
     const clouds = new T.Group();
     const cloudMat = new T.MeshBasicMaterial({ color: 0xf4faff, fog: false });
     for (let i = 0; i < 12; i++) {
