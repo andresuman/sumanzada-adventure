@@ -332,38 +332,76 @@ function balletShoe() {
     return { geometry: g, material: paint(s).material };
 }
 
-// ── Mini capacete de futebol americano: casco vermelho, faixa azul e branca, grade cinza ──
+// ── Mini capacete de futebol americano: casco vermelho, faixa azul com filetes brancos e grade branca projetada ──
 function footballHelmet() {
-    const s = new Sculpt(), RED = 0xd01f30, BLUE = 0x1c3f94, WHITE = 0xffffff, STEEL = 0xaab2bd;
-    // Casco em fatias ao longo da largura (z), cada uma um arco da testa, por cima, até a nuca. Assim a borda da abertura e a
-    // faixa central saem retas. Nas laterais o arco dá a volta inteira e forma a proteção das orelhas
-    const slices = [-1, -0.95, -0.85, -0.74, -0.64, -0.5, -0.35, -0.2, -0.1, 0.1, 0.2, 0.35, 0.5, 0.64, 0.74, 0.85, 0.95, 1];
+    const s = new Sculpt(), RED = 0xd9202c, BLUE = 0x2136b0, WHITE = 0xffffff, LINING = 0xc9ced8;
+    const CX = -1, CY = 1, RX = 12.4, RY = 11.4, RZ = 10;
+    // Casco em fatias ao longo da largura (z), cada uma um arco da testa (+x), por cima, até a nuca. Assim a borda da abertura e
+    // as faixas saem retas. Nas laterais o arco dá a volta inteira e é aparado na frente: a proteção das orelhas e do queixo
+    const slices = [-1, -0.95, -0.86, -0.76, -0.66, -0.56, -0.4, -0.22, -0.15, -0.085, 0.085, 0.15, 0.22, 0.4, 0.56, 0.66, 0.76, 0.86, 0.95, 1];
     const shellPoint = (z, v, k) => {
-        const side = Math.min(1, Math.max(0, (Math.abs(z) - 0.62) / 0.14));
-        const from = 24 - side * 62, to = 222 + side * 100, a = (from + (to - from) * v) * Math.PI / 180, r = Math.sqrt(1 - z * z * 0.985);
-        return [1 - Math.cos(a) * r * 12.4 * k, 1 + Math.sin(a) * r * 11.4 * k, z * 10 * k];
+        const side = Math.min(1, Math.max(0, (Math.abs(z) - 0.58) / 0.1));
+        const from = 22 - side * 62, to = 230 + side * 90, a = (from + (to - from) * v) * Math.PI / 180, r = Math.sqrt(1 - z * z * 0.985);
+        const y = CY + Math.sin(a) * r * RY * k, limit = y > 6 ? 99 : y > 3 ? 4.6 + (y - 3) * 1.3 : 4.6 + Math.max(0, -1 - y) * 0.5;
+        return [side ? Math.min(CX + Math.cos(a) * r * RX * k, limit) : CX + Math.cos(a) * r * RX * k, y, z * RZ * k];
     };
     for (let n = 0; n < slices.length - 1; n++) {
         const za = slices[n], zb = slices[n + 1], mid = Math.abs((za + zb) / 2);
-        const strip = (k) => sheet((u, v) => shellPoint(za + (zb - za) * u, v, k), 1, 26);
-        s.add(strip(1), mid < 0.09 ? BLUE : mid < 0.18 ? WHITE : RED);
-        s.add(strip(0.93), 0x20242e);                                     // forro
-        s.add(sheet((u, v) => shellPoint(za + (zb - za) * u, 0, 0.93 + v * 0.07), 1, 1), WHITE);       // borda da abertura
+        const strip = (k) => sheet((u, v) => shellPoint(za + (zb - za) * u, v, k), 1, 28);
+        s.add(strip(1), mid < 0.08 ? BLUE : mid < 0.15 ? RED : mid < 0.22 ? WHITE : RED);
+        s.add(strip(0.92), LINING);
+        s.add(sheet((u, v) => shellPoint(za + (zb - za) * u, 0, 0.92 + v * 0.08), 1, 1), RED);        // borda da abertura
     }
+
+    // Adesivo colado na curva do casco: subdivide a figura e projeta cada ponto na superfície
+    const drape = (points, color, d, lift, x0, y0, size) => {
+        const sh = new THREE.Shape();
+        points.forEach(([x, y], n) => (n ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+        const flat = new THREE.ShapeGeometry(sh).toNonIndexed().attributes.position;
+        let tris = [];
+        for (let n = 0; n < flat.count; n += 3) tris.push([0, 1, 2].map(k => [flat.getX(n + k), flat.getY(n + k)]));
+        const half = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        for (let pass = 0; pass < 2; pass++) tris = tris.flatMap(([a, b, c]) => { const ab = half(a, b), bc = half(b, c), ca = half(c, a); return [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]; });
+        const pos = tris.flat().flatMap(([px, py]) => {
+            const x = x0 + px * size, y = y0 + py * size;
+            return [x, y, d * (RZ * Math.sqrt(Math.max(0, 1 - ((x - CX) / RX) ** 2 - ((y - CY) / RY) ** 2)) + lift)];
+        });
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        s.add(g, color);
+    };
+    // Bisão simplificado, de desenho próprio (não é o emblema do time), com contorno branco
+    const BISON = [
+        [-6, 0.2], [-4.6, 1.7], [-2.2, 2.4], [-0.2, 4], [1.8, 4.7], [3.6, 3.9], [4.8, 2.2], [6, 0.6], [6.1, -1], [4.9, -2], [4.2, -3], [3.5, -1.6], [2.6, -1.8],
+        [2.9, -4.2], [1.9, -4.2], [1, -1.9], [-1.6, -1], [-3.2, -1.4], [-2.9, -4.1], [-3.9, -4.1], [-4.9, -1.9], [-5.4, -0.9], [-6.6, -2.2], [-6.9, -1.9],
+    ];
+    const grown = (pts, m) => pts.map(([x, y]) => { const l = Math.hypot(x, y - 0.6) || 1; return [x + x / l * m, y + (y - 0.6) / l * m]; });
     SIDES.forEach(d => {
-        s.add(pill, 0x20242e, { x: 1, y: 1, z: d * 9.75, sx: 1.7, sy: 0.7, sz: 1.7, rx: Math.PI / 2 });
-        // Emblema simples: seta azul com contorno branco
-        const mark = new THREE.Shape();
-        mark.moveTo(-5.4, 0.6); mark.lineTo(0.6, 3.2); mark.lineTo(5.6, 1.6); mark.lineTo(2.2, 0.2); mark.lineTo(4.4, -2); mark.lineTo(-0.6, -1); mark.closePath();
-        const flat = new THREE.ExtrudeGeometry(mark, { depth: 0.4, bevelEnabled: false });
-        s.add(flat, WHITE, { x: 4.6, y: 5.4, z: d * 9.05 - 0.2, sx: 0.98, sy: 1.1, rx: -d * 0.42, ry: d * 0.26 });
-        s.add(flat, BLUE, { x: 4.65, y: 5.5, z: d * 9.3 - 0.2, s: 0.8, rx: -d * 0.42, ry: d * 0.26 });
+        drape(grown(BISON, 0.75), WHITE, d, 0.16, -3.6, 4, 1.02);
+        drape(BISON, BLUE, d, 0.32, -3.6, 4, 1.02);
+        drape([[3.7, 1.2], [5.5, 2.9], [5, 0.7]], WHITE, d, 0.46, -3.6, 4, 1.02);                       // chifre
+        drape([[-2.6, 1.1], [2.4, 0.2], [1.8, -1.9], [-0.2, -2]], 0x2a2d35, d, 0.2, -1.6, -3.4, 1);        // furo da orelha
+        // Tiras do queixo e presilhas
+        s.tube([[-0.5, -0.6, d * 9.9], [3, -1.9, d * 9.3], [6.4, -4.2, d * 7.6], [9.6, -7, d * 4.4]], 0.6, 0xf1f1ee, 12, 5);
+        s.tube([[-4, -7.4, d * 7], [1, -8, d * 6.9], [6, -8.4, d * 5.8], [9.8, -7.8, d * 3.6]], 0.6, 0xf1f1ee, 12, 5);
+        s.add(cube, 0xaab0b8, { x: 0.6, y: -1, z: d * 10, sx: 1.6, sy: 1.9, sz: 0.7, rz: -0.35 });
+        s.add(cube, 0xdfe5ea, { x: 10.2, y: 6.4, z: d * 2.6, sx: 2.4, sy: 1.5, sz: 1.6, rz: -0.9 });       // presilha da grade
     });
-    // Grade: três barras que contornam o rosto e duas verticais
-    const arc = (y, reach, from = 8.6) => s.tube([[-1.6, y + 0.6, from], [-8, y, 7.4], [-12.4 - reach, y - 0.3, 3.4], [-12.9 - reach, y - 0.3, 0], [-12.4 - reach, y - 0.3, -3.4], [-8, y, -7.4], [-1.6, y + 0.6, -from]], 0.62, STEEL, 28, 6);
-    arc(-1.4, 0); arc(-5, 0.9); arc(-8.4, 0.2, 7.6);
-    [-3.2, 3.2].forEach(z => s.tube([[-10.8, 3.4, z], [-12.6, -1.4, z], [-13.2, -5, z], [-12.4, -8.7, z]], 0.6, STEEL, 14, 6));
-    return paint(s);
+    s.add(ball, 0xf1f1ee, { x: 10.6, y: -7.6, sx: 1.6, sy: 2, sz: 4 });                                    // queixeira
+    s.tube([[-3.6, -7.4, 7.6], [-8, -7, 5.4], [-9.8, -6.8, 0], [-8, -7, -5.4], [-3.6, -7.4, -7.6]], 0.95, 0xf4f4f2, 20, 5);        // borda da nuca
+
+    // Grade: três barras que saem das laterais e se projetam à frente, e os montantes
+    const both = (pts) => s.tube([...pts, ...pts.slice(0, -1).reverse().map(([x, y, z]) => [x, y, -z])], 0.72, WHITE, 34, 6);
+    both([[4.8, -1.4, 8.7], [6.6, 3.2, 8], [10.4, 4.8, 5.6], [13, 5, 2.4], [13.4, 5, 0]]);
+    both([[4.8, -1.4, 8.7], [8, -3.6, 8.2], [13, -2.4, 6], [16.2, -1.4, 2.8], [16.8, -1.3, 0]]);
+    both([[4.6, -4.8, 8.6], [7.6, -7.6, 8], [12.6, -8, 5.8], [15.4, -7.6, 2.6], [15.9, -7.5, 0]]);
+    SIDES.forEach(d => {
+        s.tube([[10, 4.7, d * 5.9], [11.4, 0.6, d * 6.5], [12, -2.7, d * 6.5], [12, -7.9, d * 6.1]], 0.68, WHITE, 14, 6);
+        s.bar([16, -1.4, d * 3], [15.2, -7.6, d * 2.9], 0.66, WHITE);
+    });
+
+    const g = s.build().translate(-2.4, 0.4, 0).scale(0.9, 0.9, 0.9);
+    return { geometry: g, material: paint(new Sculpt()).material };
 }
 
 export const SCULPTED_ITEMS = {
