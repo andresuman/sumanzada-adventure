@@ -127,28 +127,65 @@ function runningShoe() {
     return paint(s);
 }
 
-// ── Cabeça de senhor sorridente: cabelo grisalho, barba branca cheia, olhos azuis ──
-function beardedHead() {
-    const s = new Sculpt(), SKIN = 0xe8a878, HAIR = 0x9ba0a6, BEARD = 0xf1f1ee;
-    s.add(fine, SKIN, { y: 0.5, sx: 9, sy: 12, sz: 9.2 });
-    s.add(ball, HAIR, { y: 5.6, z: -1.6, sx: 9.9, sy: 8.6, sz: 9.4, vary: 0.09 });
-    s.add(ball, HAIR, { x: -2.2, y: 9.4, z: 4.8, sx: 6.6, sy: 3.4, sz: 4.4, rz: 0.22, vary: 0.09 });
-    s.add(ball, HAIR, { x: 4.8, y: 8.8, z: 4, sx: 4.2, sy: 3.2, sz: 4.2, rz: -0.5, vary: 0.09 });
-    s.add(ball, BEARD, { y: -7.4, z: 1.8, sx: 7.9, sy: 7, sz: 7.6, vary: 0.05 });
+// ── Ray Conniff: cabelo prateado liso que cobre as orelhas, franja de lado, barba branca cheia e sorriso ──
+function rayConniff() {
+    const s = new Sculpt(), hex = (n) => new THREE.Color(n), clamp = (t) => Math.min(1, Math.max(0, t));
+    const SKIN = hex(0xe6a07c), FLUSH = hex(0xdb7a5e), BEARD = hex(0xffffff).multiplyScalar(1.25), BEARD_SHADE = hex(0xe2e5e8);
+    // ang = giro em torno da cabeça (0 = frente), y = altura, k = afastamento da pele
+    const RX = 7.7, RY = 12.3, RZ = 8.1;
+    const skull = (ang, y, k = 1) => {
+        const r = Math.sqrt(Math.max(0, 1 - (y / RY) ** 2)) ** 0.86 * k;
+        return [Math.sin(ang) * r * RX, y, Math.cos(ang) * r * RZ];
+    };
+    s.add(sheet((u, v) => skull((u - 0.5) * Math.PI * 2, Math.cos(v * Math.PI) * RY), 40, 28), (x, y) =>
+        SKIN.clone().lerp(FLUSH, clamp(1.25 - Math.hypot(Math.abs(x) - 4.4, (y + 1.6) * 0.9) / 2.6) * 0.75), { vary: 0.015 });
+    // Barba cheia: sobe pelas laterais até as têmporas e fecha embaixo do nariz
+    const beard = (u, v, k = 1.1) => {
+        const ang = (u - 0.5) * 3.7, top = -4.6 + 5.8 * clamp(Math.abs(ang) / 1.15) ** 2.2, y = top + (-12.2 - top) * v;
+        const [x, , z] = skull(ang, y, k);
+        return [x, y * (1 + 0.07 * v), z + 0.25 * v];
+    };
+    const whisker = () => BEARD.clone().lerp(BEARD_SHADE, s._random() * 0.8);
+    s.add(sheet((u, v) => beard(u, v), 44, 14), whisker);
+    s.add(sheet((u, v) => beard(u, 0, 0.98 + v * 0.12), 44, 1), BEARD);         // espessura na borda de cima
+
+    // Cabelo: capacete liso, do alto da cabeça até a altura da boca nos lados; na frente, a franja desce em diagonal
+    const hem = (ang) => {
+        const a = Math.atan2(Math.sin(ang), Math.cos(ang)), side = Math.abs(a);
+        return side < 0.8 ? 5.4 - (a + 0.8) * 1.7 : side < 1.02 ? -3.5 : -6.6;
+    };
+    const hair = (u, v, k = 1) => {
+        const ang = (u - 0.5) * Math.PI * 2, y = 13.2 - (13.2 - hem(ang)) * v ** 1.8;
+        const r = y > 1 ? Math.sqrt(Math.max(0, 1 - ((y - 1) / 12.2) ** 2)) : 1 - ((1 - y) / 22) ** 1.6;
+        return [Math.sin(ang) * r * 9.8 * k, y, (Math.cos(ang) * r * 9.6 - 0.7) * k];
+    };
+    // Mechas: o tom muda ao longo da volta, e escorre na diagonal na franja
+    const strand = (x, y, z) => {
+        const a = Math.atan2(x, z) * 11 + (z > 3 ? y * 0.8 : y * 0.12), n = Math.sin(a) * 0.5 + Math.sin(a * 2.7 + 1) * 0.3 + Math.sin(a * 5.1) * 0.2;
+        return hex(0xa3abb3).lerp(hex(n > 0 ? 0xdfe4e8 : 0x6f7880), Math.abs(n) * 0.95);
+    };
+    s.add(sheet((u, v) => hair(u, v), 76, 12), strand);
+    s.add(sheet((u, v) => hair(u, 1, 1 - v * 0.14), 76, 1), 0x7b848c);        // espessura das pontas
+
     SIDES.forEach(d => {
-        s.add(ball, HAIR, { x: d * 8.7, y: 2.2, z: -0.5, sx: 1.6, sy: 5, sz: 4, vary: 0.08 });
-        s.add(ball, BEARD, { x: d * 5.9, y: -4.2, z: 2.8, sx: 2.9, sy: 4.8, sz: 4.6, vary: 0.05 });
-        s.add(ball, SKIN, { x: d * 9.3, y: 0, z: 0.4, sx: 1.2, sy: 2.2, sz: 1.5 });
-        s.add(ball, BEARD, { x: d * 2.4, y: -2.9, z: 8.9, sx: 3, sy: 1.1, sz: 1.3, rz: d * 0.12 });       // bigode
-        s.add(ball, 0xffffff, { x: d * 1.7, y: -4.9 + 0.25, z: 8.9, sx: 1.9, sy: 0.95, sz: 0.8, rz: d * 0.32 });      // sorriso
-        s.add(ball, 0xb85a4e, { x: d * 1.8, y: -5.7, z: 8.7, sx: 2, sy: 0.55, sz: 0.8, rz: d * 0.36 });
-        s.add(ball, 0xf0b288, { x: d * 5, y: -0.6, z: 7, sx: 2, sy: 1.6, sz: 1.4 });       // maçãs do rosto
-        s.add(ball, 0xffffff, { x: d * 3.5, y: 2.4, z: 7.9, sx: 1.7, sy: 1.1, sz: 0.9 });
-        s.add(ball, 0x3f7fc4, { x: d * 3.4, y: 2.4, z: 8.6, sx: 0.85, sy: 0.95, sz: 0.5 });
-        s.add(ball, 0x15202c, { x: d * 3.4, y: 2.4, z: 9, s: 0.4 });
-        s.add(cube, 0x8b8f94, { x: d * 3.6, y: 5, z: 8.2, sx: 3.8, sy: 0.9, sz: 0.9, rz: -d * 0.06, ry: d * 0.3 });
+        // Olhos pequenos e apertados pelo sorriso: a bochecha sobe por baixo. Sobrancelhas claras, em arco
+        s.add(ball, 0xffffff, { x: d * 3.05, y: 0.8, z: 7.1, sx: 1.4, sy: 0.75, sz: 0.7 });
+        s.add(ball, 0x4f7da6, { x: d * 2.95, y: 0.85, z: 7.68, sx: 0.74, sy: 0.72, sz: 0.35 });
+        s.add(ball, 0x14202b, { x: d * 2.95, y: 0.85, z: 7.98, s: 0.4 });
+        s.add(ball, 0xffffff, { x: d * 2.95 - 0.25, y: 1.1, z: 8.25, s: 0.16 });
+        s.add(ball, SKIN, { x: d * 3.1, y: 1.72, z: 7.15, sx: 1.8, sy: 0.55, sz: 0.95, rz: d * 0.04 });
+        s.add(ball, SKIN, { x: d * 3.4, y: -0.35, z: 6.9, sx: 1.9, sy: 0.65, sz: 1, rz: d * 0.16 });
+        s.tube([[d * 1.4, 2.7, 8], [d * 2.9, 3.35, 7.75], [d * 4.8, 2.9, 6.5]], 0.42, 0xcdbfae, 8, 5);
+        s.add(ball, SKIN.clone().lerp(FLUSH, 0.55), { x: d * 4.1, y: -1.9, z: 6, sx: 2, sy: 1.6, sz: 1.2 });               // maçã do rosto
+        s.add(ball, 0xde8465, { x: d * 1.15, y: -3.2, z: 8.3, sx: 0.75, sy: 0.65, sz: 0.8 });           // asas do nariz
+        s.add(ball, whisker, { x: d * 1.7, y: -4.95, z: 8.6, sx: 2.3, sy: 0.95, sz: 1.2, rz: -d * 0.12 });       // bigode
     });
-    s.add(ball, 0xe09a6c, { y: -0.4, z: 9.4, sx: 1.7, sy: 2.6, sz: 1.8 });
+    s.add(ball, 0xdf8c6c, { y: -1.5, z: 8.2, sx: 1.1, sy: 2.5, sz: 1.1 });
+    s.add(ball, 0xdf8060, { y: -2.9, z: 8.9, sx: 1.2, sy: 1, sz: 1.1 });
+    // Sorriso aberto: fileira de dentes em meia-lua e o lábio de baixo
+    const smile = (t) => [t * 2.5, -5.9 - 1.35 * (1 - t * t), 9.1 - 0.9 * t * t];
+    s.add(sheet((u, v) => { const [x, y, z] = smile(u * 2 - 1); return [x, -5.6 + (y + 5.6) * v, z]; }, 12, 1), 0xffffff);
+    s.tube([-1, -0.6, -0.2, 0.2, 0.6, 1].map(smile), 0.3, 0xc8705f, 16, 5);
     return paint(s);
 }
 
@@ -407,7 +444,7 @@ function footballHelmet() {
 export const SCULPTED_ITEMS = {
     item_accordion: accordion,
     item_shoe: runningShoe,
-    item_rayconniff: beardedHead,
+    item_rayconniff: rayConniff,
     item_kitty: kittyHead,
     item_yarn: yarnBall,
     item_spade: aceOfSpades,
