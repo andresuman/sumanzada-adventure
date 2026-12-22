@@ -31,8 +31,8 @@ não remover) · `Characters.js` (fonte única dos personagens) · `Collectibles
 
 ## Visual 3D (`view3d.js` e `world3d/`)
 
-O jogador escolhe **VISUAL: 2D / 3D** na tela inicial (padrão **3D**, guardado em `localStorage`). O 3D é "2.5D": cenário, itens e
-capivaras em Three.js, com os personagens nos mesmos sprites.
+O jogador escolhe **VISUAL: 2D / 3D** na tela inicial (padrão **3D**, guardado em `localStorage`). O 3D é "2.5D": cenário e itens em
+Three.js, com personagens e capivaras nos mesmos sprites.
 
 - **O Phaser continua dono do jogo** (física, regras, HUD, toque). `World3D.js` só desenha o mundo em um canvas atrás do canvas
   transparente do Phaser, copiando a cada quadro posição, escala, quadro e alpha dos objetos da `GameScene`. Regra nova ou
@@ -46,10 +46,10 @@ capivaras em Three.js, com os personagens nos mesmos sprites.
 - Estilo do cenário: formas simples e cores chapadas. **Sem textos ou detalhes miúdos** que destoem (única exceção: o nome na fachada do Balneário);
   pontos da cidade são referência reconhecível, não protagonistas.
 - **Modelos:** `models.js` troca a imagem por um modelo 3D conforme a chave da textura. Itens são esculpidos em `items.js` (um por
-  `item_*`, com a frente em +z; o balanço nunca mostra as costas) e a capivara em `capybara.js`, com as ferramentas de `sculpt.js`
+  `item_*`, com a frente em +z; o balanço nunca mostra as costas), com as ferramentas de `sculpt.js`
   (`Sculpt` junta peças coloridas, `loft` faz corpos contínuos). **Item novo sem modelo** usa a própria imagem com espessura até ser
-  esculpido. Rosto de gente não se esculpe (perde a semelhança): fica como o desenho com espessura de moeda (`COIN_ITEMS`). A garrafa é um sólido de revolução da imagem. Os personagens continuam em imagem, de propósito: é o desenho que os torna
-  reconhecíveis.
+  esculpido. Rosto de gente não se esculpe (perde a semelhança): fica como o desenho com espessura de moeda (`COIN_ITEMS`). A garrafa é um sólido de revolução da imagem. **Capivaras e personagens são sempre desenho**, de
+  propósito: contracenam o tempo todo, e é o desenho que os torna reconhecíveis (uma capivara modelada foi tentada e descartada).
 - **Interface:** `Interface3D.js` redesenha textos, cards, corações e botões na resolução do aparelho, com a fonte Fredoka, em um
   canvas acima; o do Phaser fica com opacidade 0, mas ainda recebe toque. Texto novo aparece sozinho. `Graphics` do Phaser não
   é copiado: a cena precisa dar a versão 3D em `objeto.draw3D = (ctx) => {...}`.

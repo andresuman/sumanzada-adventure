@@ -76,7 +76,6 @@ sumanzada-adventure/
 │   ├── World3D.js           # Desenha o mundo em 3D atrás do Phaser, copiando o estado do jogo
 │   ├── models.js            # Escolhe o modelo 3D de cada objeto; garrafa e itens ainda sem modelo próprio
 │   ├── items.js             # Os itens esculpidos por código (e os que ficam como moeda)
-│   ├── capybara.js          # A capivara
 │   ├── sculpt.js            # Ferramentas para esculpir modelos low-poly
 │   ├── Interface3D.js       # Textos, cards e botões nítidos do visual 3D, acima do Phaser
 │   └── scenery.js           # Cenário low-poly de Águas de Lindóia, por código

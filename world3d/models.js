@@ -1,11 +1,9 @@
-// Modelos 3D dos objetos do jogo que não são personagens: itens, garrafa e capivara.
-// Capivara e itens são esculpidos por código (capybara.js, items.js); a garrafa nasce da própria imagem.
-// Os personagens continuam em imagem: é o desenho do rosto e da roupa que faz a família se reconhecer.
+// Modelos 3D dos itens (esculpidos por código em items.js) e da garrafa (nasce da própria imagem).
+// Capivaras e personagens contracenam e continuam em imagem: é o desenho do rosto e da roupa que faz a família se reconhecer.
 //
 // Cada modelo é criado por objeto do Phaser e devolve { root, update(obj, y, seconds) }: y é a altura do centro do
 // sprite acima do chão. Geometrias e materiais são compartilhados entre objetos iguais.
 import * as THREE from '../vendor/three-0.185.0/three.module.min.js';
-import { Capybara, capybaraParts } from './capybara.js';
 import { SCULPTED_ITEMS, COIN_ITEMS } from './items.js';
 
 // Escala dos sprites de item no Collectibles.js: os modelos esculpidos são feitos em px do jogo para ela
@@ -22,7 +20,6 @@ export class Models {
     create(key) {
         if (key.startsWith('item_')) return this._item(key);
         if (key === 'bottle2') return this._bottle(key);
-        if (key.startsWith('capy_')) return new Capybara(this._once('capy', capybaraParts));
         return null;
     }
 
