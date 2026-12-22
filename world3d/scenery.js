@@ -7,6 +7,7 @@
 const SIDEWALK_BACK = -30;    // a calçada vai daqui...
 const SIDEWALK_FRONT = 62;    // ...até aqui (os pés aparecem perto de z = 35); depois só rua, para nada esconder a ação
 const FAR_BACK = -1500;
+const BURIED = -13;           // abaixo disto (rua e margem do lago) nada aparece
 const CHUNK = 700;            // largura dos pedaços fundidos: o que está fora da tela não é desenhado
 
 const C = {
@@ -50,8 +51,13 @@ class Builder {
         const chunk = this.chunks.get(key);
         const p = g.attributes.position.array;
         this.color.set(color);
-        for (let i = 0; i < p.length; i++) chunk.pos.push(p[i]);
-        for (let i = 0; i < p.length; i += 3) chunk.col.push(this.color.r, this.color.g, this.color.b);
+        for (let i = 0; i < p.length; i += 9) {
+            // Triângulo enterrado não entra: além de inútil, o reflexo do lago (malha espelhada em y) o traria
+            // de volta por cima do chão
+            if (Math.max(p[i + 1], p[i + 4], p[i + 7]) < BURIED) continue;
+            for (let k = 0; k < 9; k++) chunk.pos.push(p[i + k]);
+            for (let k = 0; k < 3; k++) chunk.col.push(this.color.r, this.color.g, this.color.b);
+        }
         g.dispose();
     }
 
@@ -402,20 +408,60 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
         [2140, -1200, 400, 260], [2330, -760, 270, 235], [2650, -1000, 420, 270], [3080, -1250, 520, 330], [3560, -1050, 460, 300],
     ];
     hills.forEach(([x, z, r, h], i) => {
-        city.add(hill, [0x3f8a3a, 0x4a9440, 0x377d3a][i % 3], { x, y: -20, z, sx: r, sy: h, sz: r * 0.6, ry: i });
+        city.add(hill, [0x3f8a3a, 0x4a9440, 0x377d3a][i % 3], { x, y: 10, z, sx: r, sy: h, sz: r * 0.6, ry: i });
         for (let k = 0; k < 22; k++) {
             // Copas espalhadas na encosta visível
             const a = range(-0.8, 0.8), t = range(0.15, 0.95);
-            const hy = h * Math.sqrt(Math.max(0, 1 - t * t)) - 20;
+            const hy = h * Math.sqrt(Math.max(0, 1 - t * t)) - 10;
             if (hy > 0) city.add(blob, pick(GREENS), { x: x + Math.sin(a) * r * t, y: hy, z: z + Math.cos(a) * r * 0.6 * t, sx: 26, sy: 24, sz: 26, ry: k });
         }
     });
     // Morro do Cristo, mais claro, com a estátua no topo
-    city.add(hill, 0x93a83c, { x: 1770, y: -20, z: -900, sx: 330, sy: 345, sz: 190 });
-    city.box(1770, 322, -900, 16, 12, 16, C.white);
-    city.box(1770, 334, -900, 9, 42, 7, C.white);
-    city.box(1770, 360, -900, 42, 6, 6, C.white);
-    city.add(blob, C.white, { x: 1770, y: 381, z: -900, sx: 5, sy: 6, sz: 5 });
+    city.add(hill, 0x93a83c, { x: 1770, y: 10, z: -900, sx: 330, sy: 300, sz: 190 });
+    christ(1770, 311, -900, 1.12);
+
+    // Cristo de braços abertos, como o Redentor. Bem maior que a escala real, senão de longe vira uma cruz
+    function christ(cx, base, z, k) {
+        const STONE = 0xeae4d2, FOLD = 0xa39b85, SHADE = 0xc6bea8;
+        const put = (geo, color, x, y, dz, sx, sy, sz, o = {}) =>
+            city.add(geo, color, { x: cx + x * k, y: base + y * k, z: z + dz * k, sx: sx * k, sy: sy * k, sz: sz * k, ...o });
+        const cube = new T.BoxGeometry(1, 1, 1);
+
+        // Pedestal em dois degraus; o de baixo entra no morro, cuja curva esconde a base
+        put(cube, 0x8d8778, 0, -6, 0, 26, 26, 20);
+        put(cube, 0xa39c8b, 0, 10, 0, 17, 7, 14);
+        const f = 13;   // altura dos pés
+
+        // Manto visto de frente: barra larga, cintura e mangas que caem dos braços abertos
+        const half = [[8.6, 0], [7.4, 18], [6.4, 34], [7.6, 41], [15, 44.5], [24, 46], [31.5, 49], [32, 55.5], [20, 59], [9, 61.5], [3, 64]];
+        const robe = new T.Shape();
+        robe.moveTo(half[0][0], half[0][1]);
+        half.slice(1).forEach(([x, y]) => robe.lineTo(x, y));
+        [...half].reverse().forEach(([x, y]) => robe.lineTo(-x, y));
+        robe.closePath();
+        put(new T.ExtrudeGeometry(robe, { depth: 5, bevelThickness: 1.6, bevelSize: 0.8, bevelSegments: 1 }), STONE, 0, f, -2.5, 1, 1, 1);
+        // Volume do corpo e do peito
+        put(new T.CylinderGeometry(6.2, 8.8, 46, 12), STONE, 0, f + 23, 1, 1, 1, 0.85);
+        put(new T.CylinderGeometry(4.6, 6.4, 18, 12), STONE, 0, f + 53, 0.6, 1.25, 1, 0.75);
+        // Pregas da túnica, faixa do manto e sombra embaixo das mangas
+        [-5, -1.8, 1.6, 4.8].forEach((x, i) => put(cube, i % 2 ? SHADE : FOLD, x, f + 17, 8.2 - Math.abs(x) * 0.28, 1, 33, 1.2));
+        put(cube, FOLD, 0.5, f + 41, 6, 15, 1.8, 1.6, { rz: 0.42 });
+        put(cube, SHADE, -1, f + 50, 5.2, 1.2, 14, 1.2, { rz: -0.3 });
+        [-1, 1].forEach(side => {
+            put(cube, FOLD, side * 21, f + 47.2, 4.6, 21, 1.5, 1.2, { rz: side * 0.15 });
+            put(cube, SHADE, side * 20, f + 52, 4.8, 23, 1, 1, { rz: -side * 0.05 });
+            // Mãos abertas, com o polegar para cima
+            put(cube, STONE, side * 37, f + 52.4, 0.5, 10, 3.6, 2.6);
+            put(cube, STONE, side * 35.5, f + 55, 0.8, 1.6, 3, 1.8);
+        });
+
+        // Cabeça levemente inclinada para a frente, cabelo até os ombros e barba
+        put(new T.CylinderGeometry(2.4, 3, 5, 8), SHADE, 0, f + 64, 0.6, 1, 1, 1);
+        put(new T.SphereGeometry(1, 12, 9), FOLD, 0, f + 70.4, -0.6, 5.2, 6.2, 5);
+        [-1, 1].forEach(side => put(cube, FOLD, side * 4, f + 65.6, -0.2, 2.4, 8, 4));
+        put(new T.SphereGeometry(1, 12, 9), STONE, 0, f + 69.6, 1.6, 3.9, 5, 4.2);
+        put(new T.ConeGeometry(2.7, 5, 8), SHADE, 0, f + 65.2, 3.4, 1, 1, 0.8, { rx: Math.PI });
+    }
 
     // ── Montagem ──────────────────────────────────────────────────────────────
     const matte = new T.MeshLambertMaterial({ vertexColors: true });
@@ -445,7 +491,7 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     const clouds = new T.Group();
     const cloudMat = new T.MeshBasicMaterial({ color: 0xf4faff, fog: false });
     for (let i = 0; i < 12; i++) {
-        const cx = -500 + i * 370 + range(-90, 90), cy = range(400, 520);   // abaixo do placar, para não atrapalhar a leitura
+        const cx = -500 + i * 370 + range(-90, 90), cy = range(320, 410);   // abaixo do placar e do Cristo, para não atrapalhar a leitura
         for (let k = 0; k < 4; k++) {
             const m = new T.Mesh(blob, cloudMat);
             m.position.set(cx + (k - 1.5) * 44, cy + (k % 2) * 12, -1700);
