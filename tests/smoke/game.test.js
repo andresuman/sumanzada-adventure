@@ -101,23 +101,18 @@ test('game over: salva o recorde e Enter segurado não pula a escolha de persona
 test('música: ligada por padrão, começa no primeiro toque, e quem desliga é lembrado', () => withGame(async (g) => {
     await g.page.mouse.click(480, 200);
     await g.page.waitForFunction(() => {
-        const M = window.MusicManager;
-        return M.isPlaying('tema') && M._sources.length > 5 && M._ac.state === 'running';
-    }, null, { timeout: 5000 });
-    const { sources, seconds } = await g.game(() => ({ sources: window.MusicManager._sources.length, seconds: window.MusicManager.song('tema').seconds }));
-    assert.ok(sources < 250, `agendou notas demais de uma vez: ${sources}`);
-    assert.ok(seconds > 60, 'o tema cobre a fase inteira');
-
+        const a = window.GameMusic.player;
+        return a && !a.paused && a.currentTime > 0.1;
+    }, null, { timeout: 8000 });
     await g.page.mouse.click(...await g.game(() => {
         const zone = window.__game.scene.getScene('TitleScene').musicZone, r = window.__game.canvas.getBoundingClientRect();
         return [r.left + zone.x * r.width / 480, r.top + zone.y * r.height / 270];
     }));
-    await g.page.waitForTimeout(100);
-    assert.deepEqual(await g.game(() => [window.MusicManager._playingKey, window.MusicManager._sources.length]), [null, 0]);
+    assert.ok(await g.game(() => window.GameMusic.player.paused));
     await g.page.reload();
     await g.waitScene('TitleScene');
-    assert.equal(await g.game(() => window.GameMusic.on), false);
-    assert.deepEqual(g.errors, []);
+    assert.deepEqual(await g.game(() => [window.GameMusic.on, window.GameMusic.player]), [false, null], 'não toca nem baixa o arquivo');
+    assert.deepEqual(g.errors.filter(e => !/requisição falhou.*mp3/.test(e)), []);       // recarregar cancela o download em andamento
 }));
 
 // Clique de verdade na página: os canvas do 3D não podem roubar o toque do jogo

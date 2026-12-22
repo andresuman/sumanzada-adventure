@@ -785,7 +785,7 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     cityMeshes.forEach(m => {
         m.geometry.computeBoundingBox();
         const { min, max } = m.geometry.boundingBox;
-        if (max.x > 600 && min.x < 2350) mirror.add(new T.Mesh(m.geometry, matte));
+        if (max.x > 600 && min.x < 2350) mirror.add(new T.Mesh(reflected(T, m.geometry), matte));
     });
     mirror.scale.y = -1;
     mirror.position.y = 2 * WATER_Y;
@@ -848,6 +848,23 @@ function lakeOutline(T) {
     s.bezierCurveTo(900, 200, 800, 196, 720, 160);
     s.bezierCurveTo(660, 130, 650, 74, 700, 62);
     return s;
+}
+
+// Só o que pode aparecer refletido. Visto da câmera do jogo, o raio que bate na água sobe devagar: o que está alto demais para a
+// distância nunca chega ao olho, e desenhá-lo de novo seria desperdício
+const REFLECTION_SLOPE = 0.23, REFLECTION_NEAR = 40;
+function reflected(T, geometry) {
+    const from = geometry.attributes.position.array, tint = geometry.attributes.color.array, pos = [], col = [];
+    for (let i = 0; i < from.length; i += 9) {
+        const low = Math.min(from[i + 1], from[i + 4], from[i + 7]), far = -Math.min(from[i + 2], from[i + 5], from[i + 8]);
+        if (low > Math.max(0, far - REFLECTION_NEAR) * REFLECTION_SLOPE + 6) continue;
+        for (let k = 0; k < 9; k++) { pos.push(from[i + k]); col.push(tint[i + k]); }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return g;
 }
 
 // ── Texturas desenhadas em canvas ─────────────────────────────────────────────
