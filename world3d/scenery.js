@@ -313,17 +313,30 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
             if (bands) city.box(x, y - fh * 0.22, z + d / 2, w, fh * 0.14, 5, bands);
         }
     }
+    // Telhado de quatro águas em telha, comum nos hotéis da praça
+    const hip = new T.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4);
+    const tiles = (x, y, z, w, h, d) => city.add(hip, C.roofDark, { x, y: y + h / 2, z, sx: w, sy: h, sz: d });
     building(1580, -470, 112, 118, 60, C.brick, C.beige, 6);
-    building(1722, -520, 104, 150, 60, C.white, 0xb98d63, 8);
-    building(1822, -500, 80, 104, 60, C.beige, null, 6);
-    building(1964, -540, 74, 176, 60, C.brick, C.beige, 10);
-    building(2040, -500, 66, 132, 60, C.brickDark, C.beige, 7);
+    building(1700, -520, 104, 138, 60, 0xf2ead9, 0xb98d63, 8);
+    tiles(1700, 142, -520, 118, 20, 74);
+    building(1812, -500, 104, 104, 60, C.white, 0xd9d4c8, 6);
     building(1890, -430, 150, 60, 50, C.beige, null, 3);
-    // Hotel redondo
-    city.add(cyl20, C.beige, { x: 1886, y: 125, z: -560, sx: 42, sy: 250, sz: 42 });
-    for (let f = 0; f < 13; f++) city.add(cyl20, f % 2 ? C.brickDark : C.glass, { x: 1886, y: 26 + f * 17, z: -560, sx: 43.4, sy: 8, sz: 43.4 });
-    city.add(cyl20, C.brickDark, { x: 1886, y: 254, z: -560, sx: 47, sy: 9, sz: 47 });
-    city.add(cyl20, C.white, { x: 1886, y: 264, z: -560, sx: 30, sy: 12, sz: 30 });
+    tiles(1890, 64, -430, 166, 14, 64);
+    // Torre salmão com faixas brancas e telhado escalonado
+    building(1968, -540, 78, 158, 60, 0xd98a5f, C.white, 10);
+    [-28, 0, 28].forEach(dx => city.box(1968 + dx, 0, -509, 5, 158, 3, C.white));
+    city.box(1956, 160, -540, 44, 16, 44, 0xd98a5f);
+    tiles(1968, 163, -540, 90, 12, 72); tiles(1956, 176, -540, 54, 18, 54);
+    building(2046, -510, 62, 128, 60, C.brickDark, C.beige, 7);
+    tiles(2046, 132, -510, 74, 14, 72);
+    // Hotel redondo: andares brancos e a coroa de tijolo que se abre no alto
+    const ringAt = (y, h, r1, r2, color) => city.add(new T.CylinderGeometry(r2, r1, h, 24), color, { x: 1886, y: y + h / 2, z: -560 });
+    ringAt(0, 206, 42, 42, C.white);
+    for (let f = 0; f < 12; f++) ringAt(22 + f * 15, 6.5, 42.8, 42.8, C.glass);
+    ringAt(204, 7, 43, 50, C.brickDark); ringAt(211, 12, 50, 50, C.brick);
+    ringAt(223, 5, 48, 48, C.glass); ringAt(228, 13, 51, 51, C.brickDark);
+    ringAt(241, 6, 49, 40, C.brick); ringAt(247, 11, 29, 29, C.white);
+    ringAt(250, 4, 29.6, 29.6, C.glass); ringAt(258, 6, 32, 24, C.brickDark);
 
     function car(x, z, color, ry) {
         const part = (dx, y, w, h, d, c) => city.box(x + dx * Math.cos(ry), y, z - dx * Math.sin(ry), w, h, d, c, { ry });
@@ -341,6 +354,15 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     }
     for (let i = 0; i < 16; i++) tree(range(1480, 2080), range(-405, -372), range(50, 88));
     [1905, 1950, 2090].forEach(x => palm(x, -262, 92));
+
+    // Ilhota com palmeira no meio do lago e as tendas brancas da praça
+    city.add(cyl20, 0xe4e2da, { x: 1650, y: -3, z: -140, sx: 26, sy: 8, sz: 15 });
+    city.add(cyl20, C.grass, { x: 1650, y: 1.5, z: -140, sx: 24, sy: 2, sz: 13 });
+    palm(1650, -140, 62); palm(1641, -144, 44); palm(1660, -138, 40);
+    [[1925, -290], [1966, -296]].forEach(([x, z]) => {
+        [-15, 15].forEach(dx => city.box(x + dx, 0, z + 14, 1.5, 20, 1.5, C.metal));
+        city.add(hip, C.white, { x, y: 31, z, sx: 40, sy: 24, sz: 34 });
+    });
 
     // Ponte branca em arco sobre o lago
     for (let i = 0; i < 22; i++) {
@@ -416,21 +438,38 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
             if (hy > 0) city.add(blob, pick(GREENS), { x: x + Math.sin(a) * r * t, y: hy, z: z + Math.cos(a) * r * 0.6 * t, sx: 26, sy: 24, sz: 26, ry: k });
         }
     });
-    // Morro do Cristo, mais claro, com a estátua no topo
-    city.add(hill, 0x93a83c, { x: 1770, y: 10, z: -900, sx: 330, sy: 300, sz: 190 });
-    christ(1770, 311, -900, 1.12);
+    // Morro do Cristo: baixo e comprido, capim claro com mata na crista. Fica abaixo do topo do hotel redondo,
+    // que é quem domina a vista da praça
+    city.add(hill, 0x93a045, { x: 1735, y: 10, z: -900, sx: 250, sy: 228, sz: 150 });
+    city.add(hill, 0x86973f, { x: 1560, y: 10, z: -930, sx: 290, sy: 176, sz: 150 });
+    city.add(hill, 0x5c7f36, { x: 1905, y: 10, z: -925, sx: 230, sy: 205, sz: 150 });
+    [[1735, -900, 250, 228, 0.15, 1.1, 34], [1560, -930, 290, 176, -1.1, 0.35, 26], [1905, -925, 230, 205, -0.6, 1.2, 40]]
+        .forEach(([x, z, rx, h, from, to, count]) => {
+            for (let i = 0; i < count; i++) {
+                const a = range(from, to), front = range(0.05, 0.4);     // ângulo ao longo da crista
+                const up = Math.cos(a) * Math.cos(front);
+                city.add(blob, pick([0x2c5a28, 0x356b2d, 0x244d24, 0x41752f]), {
+                    x: x + Math.sin(a) * rx, y: 10 + up * h, z: z + Math.sin(front) * 150,
+                    sx: range(9, 15), sy: range(8, 13), sz: 11, ry: i,
+                });
+            }
+        });
+    [1775, 1792, 1812].forEach((x, i) => city.box(x, 215, -905, 1.3, 48 - i * 9, 1.3, 0xb8bec6));   // antenas
+    christ(1722, 233, -896, 0.36);
 
-    // Cristo de braços abertos, como o Redentor. Bem maior que a escala real, senão de longe vira uma cruz
+    // Cristo branco sobre a torre redonda com rampa azul. É um detalhe da paisagem: pequeno, mas reconhecível
     function christ(cx, base, z, k) {
-        const STONE = 0xeae4d2, FOLD = 0xa39b85, SHADE = 0xc6bea8;
+        const STONE = 0xffffff, FOLD = 0xb4bac4, SHADE = 0xdde1e6, BLUE = 0x1f4f9c;
         const put = (geo, color, x, y, dz, sx, sy, sz, o = {}) =>
             city.add(geo, color, { x: cx + x * k, y: base + y * k, z: z + dz * k, sx: sx * k, sy: sy * k, sz: sz * k, ...o });
         const cube = new T.BoxGeometry(1, 1, 1);
 
-        // Pedestal em dois degraus; o de baixo entra no morro, cuja curva esconde a base
-        put(cube, 0x8d8778, 0, -6, 0, 26, 26, 20);
-        put(cube, 0xa39c8b, 0, 10, 0, 17, 7, 14);
-        const f = 13;   // altura dos pés
+        // Torre: branca, com a rampa azul em volta e o mirante no topo
+        put(new T.CylinderGeometry(25, 31, 46, 16), STONE, 0, 5, 0, 1, 1, 1);
+        put(new T.CylinderGeometry(33, 32, 9, 16), BLUE, 0, 8, 0, 1, 1, 1, { rz: 0.09 });
+        put(new T.CylinderGeometry(29, 27, 9, 16), BLUE, 0, 29, 0, 1, 1, 1);
+        put(cube, BLUE, 0, 37, 0, 15, 11, 13);
+        const f = 42;   // altura dos pés
 
         // Manto visto de frente: barra larga, cintura e mangas que caem dos braços abertos
         const half = [[8.6, 0], [7.4, 18], [6.4, 34], [7.6, 41], [15, 44.5], [24, 46], [31.5, 49], [32, 55.5], [20, 59], [9, 61.5], [3, 64]];
@@ -491,7 +530,7 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     const clouds = new T.Group();
     const cloudMat = new T.MeshBasicMaterial({ color: 0xf4faff, fog: false });
     for (let i = 0; i < 12; i++) {
-        const cx = -500 + i * 370 + range(-90, 90), cy = range(320, 410);   // abaixo do placar e do Cristo, para não atrapalhar a leitura
+        const cx = -500 + i * 370 + range(-90, 90), cy = range(450, 550);   // entre o placar e o Cristo, para não atrapalhar a leitura de nenhum
         for (let k = 0; k < 4; k++) {
             const m = new T.Mesh(blob, cloudMat);
             m.position.set(cx + (k - 1.5) * 44, cy + (k % 2) * 12, -1700);
