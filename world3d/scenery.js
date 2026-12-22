@@ -523,11 +523,6 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     [[1612, -286], [1735, -282], [1856, -284]].forEach(([x, z]) => tree(x, z, range(46, 56)));
     [1905, 1950, 2196].forEach(x => palm(x, -262, 92));
 
-    // Ilhota com palmeira no meio do lago
-    city.add(cyl20, 0xe4e2da, { x: 1500, y: -3, z: -140, sx: 26, sy: 8, sz: 15 });
-    city.add(cyl20, C.grass, { x: 1500, y: 1.5, z: -140, sx: 24, sy: 2, sz: 13 });
-    palm(1500, -140, 62); palm(1491, -144, 44); palm(1510, -138, 40);
-
     // Passeio na língua de terra, com sebes e palmeiras, e a ponte que o liga ao outro lado, no meio do lago
     land.box(1770, 0, -142, 250, 1, 13, C.path);
     land.box(1652, 0, -190, 13, 1, 96, C.path);
@@ -620,12 +615,6 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     // Guarda-corpo branco entre a calçada e a praça
     for (let x = 2330; x < 2560; x += 9) city.box(x, 0, -36, 1.5, 22, 1.5, C.white);
     city.box(2445, 21, -36, 232, 2.4, 2.4, C.white);
-    // Casinhas ao longe
-    for (let i = 0; i < 34; i++) {
-        const x = range(2740, 3420), z = range(-900, -520), w = range(24, 40), h = range(16, 28);
-        city.box(x, 0, z, w, h, 26, C.white);
-        city.add(cone6.clone().rotateY(Math.PI / 6), C.roof, { x, y: h + 7, z, sx: w * 0.72, sy: 14, sz: 22 });
-    }
 
     // ── Morros ────────────────────────────────────────────────────────────────
     section(6);
@@ -661,6 +650,84 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
         });
     [1775, 1792, 1812].forEach((x, i) => city.box(x, 215, -905, 1.3, 48 - i * 9, 1.3, 0xb8bec6));   // antenas
     christ(1722, 233, -896, 0.36);
+
+    // Colina da igreja, atrás do Balneário. A mata abraça a igreja; acima dela o morro é de capim aberto, com poucas copas
+    const CHURCH = { x: 3066, y: 168, z: -690 };
+    const WOODS = [0x2c5a28, 0x356b2d, 0x244d24, 0x3f7a30, 0x2d6b34];
+    city.add(hill, 0x86a046, { x: 3230, y: 10, z: -860, sx: 330, sy: 250, sz: 170 });
+    city.add(hill, 0x4a8a38, { x: 3075, y: 0, z: -720, sx: 215, sy: 168, sz: 130 });
+    city.add(cyl20, 0x4a8a38, { x: CHURCH.x + 6, y: CHURCH.y - 9, z: CHURCH.z, sx: 88, sy: 18, sz: 66 });
+    // Algumas copas soltas na crista
+    [[-0.62, 22], [-0.5, 17], [0.12, 20], [0.2, 26], [0.31, 18]].forEach(([a, r], i) => city.add(blob, WOODS[i % 5],
+        { x: 3230 + Math.sin(a) * 330, y: 8 + Math.cos(a) * 250, z: -850, sx: r * 1.25, sy: r, sz: r, ry: i }));
+    // Mata que abraça a igreja: duas pontas mais cheias e o meio baixo, atrás do telhado. [x, altura do centro, raio, z]
+    [[2958, 158, 27, -742], [2984, 172, 31, -752], [3010, 164, 24, -748], [3128, 186, 25, -748], [3152, 196, 33, -752], [3182, 184, 27, -738], [3204, 172, 31, -722], [3170, 168, 22, -704], [3236, 160, 24, -712]]
+        .forEach(([x, y, r, z], i) => city.add(blob, WOODS[(i * 2) % 5], { x, y, z, sx: r * 1.12, sy: r, sz: r * 0.8, ry: i * 1.7 }));
+    // Arbustos que escondem a beirada do patamar, e copas espaçadas na frente da colina, que não cobrem a igreja
+    for (let i = 0; i < 12; i++) {
+        const a = -1.7 + i / 11 * 3.4, r = range(12, 19);
+        city.add(blob, pick(WOODS), { x: CHURCH.x + 6 + Math.sin(a) * 90, y: CHURCH.y - 13 + (i % 3) * 2.5, z: CHURCH.z + Math.cos(a) * 68, sx: r * 1.3, sy: r * 0.85, sz: 14, ry: i });
+    }
+    for (let i = 0; i < 20; i++) {
+        const a = range(-1.2, 1.2), y = range(20, 135), r = Math.sqrt(1 - (y / 168) ** 2);
+        city.add(blob, pick(WOODS), { x: 3075 + Math.sin(a) * 215 * r, y, z: -720 + Math.cos(a) * 130 * r, sx: range(15, 24), sy: range(13, 19), sz: 17, ry: i });
+    }
+    church(CHURCH.x, CHURCH.y, CHURCH.z, 1.3, -0.62);
+
+    // Igreja amarela e branca de cúpula azul. Desenhada de frente (+z) e depois girada: aparecem a fachada e a lateral
+    function church(cx, base, z, k, ry) {
+        const YELLOW = new T.Color(1.12, 0.86, 0.36), WHITE = new T.Color(1.08, 1.08, 1.06), TILE = 0xb9683c, BLUE = 0x1f55c4, DARK = 0x3a3f52;
+        const put = (geo, color, x, y, dz, sx, sy, sz, o = {}) => {
+            const m = new T.Matrix4().compose(new T.Vector3(x, y, dz), new T.Quaternion().setFromEuler(new T.Euler(o.rx || 0, o.ry || 0, o.rz || 0)), new T.Vector3(sx, sy, sz));
+            city.add(geo.clone().applyMatrix4(m), color, { x: cx, y: base, z, ry, sx: k, sy: k, sz: k });
+        };
+        const cube = new T.BoxGeometry(1, 1, 1);
+        const box = (x, y, dz, w, h, d, color) => put(cube, color, x, y + h / 2, dz, w, h, d);
+        // Prisma do telhado e do frontão: base de 1 a 1, cumeeira ao longo de z
+        const prism = new T.ExtrudeGeometry(new T.Shape([new T.Vector2(-0.5, 0), new T.Vector2(0.5, 0), new T.Vector2(0, 1)]), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
+        const arch = (x, y, dz, w, h, side) => {      // janela em arco, na frente ou na lateral
+            if (side) { box(x, y, dz, 1, h, w, DARK); put(cyl20, DARK, x, y + h, dz, w / 2, 1, w / 2, { rz: Math.PI / 2 }); }
+            else { box(x, y, dz, w, h, 1, DARK); put(cyl20, DARK, x, y + h, dz, w / 2, 1, w / 2, { rx: Math.PI / 2 }); }
+        };
+
+        // Nave larga, com pináculos nos cantos da frente
+        box(0, 0, -6, 54, 28, 78, YELLOW);
+        box(0, 26, -6, 56, 2.5, 80, WHITE);
+        put(prism, YELLOW, 0, 28, 32.6, 54, 18, 1.6);
+        put(prism, TILE, 0, 28.5, -7, 61, 20, 79);
+        [-27, 27].forEach(x => {
+            [32.5, -44].forEach(dz => box(x, 0, dz, 3.4, 27, 3.4, WHITE));
+            box(x, 28, 33, 3.2, 4, 3.2, WHITE); put(cone6, WHITE, x, 35, 33, 1.8, 6.5, 1.8);
+        });
+        [-32, -14, 4, 20].forEach(dz => arch(27, 9, dz, 5, 9, true));
+        [-21.5, 21.5].forEach(x => arch(x, 9, 33, 4.4, 8));
+        // Fachada mais estreita e baixa, à frente da nave: frontão, pilastras, porta e pináculos
+        box(0, 0, 40, 32, 25, 16, YELLOW);
+        box(0, 24, 40, 34.5, 2.6, 18, WHITE);
+        put(prism, WHITE, 0, 26.6, 40, 35, 13, 17);
+        put(prism, YELLOW, 0, 27.6, 48.4, 26, 9.4, 1);
+        [-15, -6.4, 6.4, 15].forEach(x => box(x, 0, 48, 2.6, 24, 1.8, WHITE));
+        arch(0, 0, 48.3, 6.4, 12); [-10.7, 10.7].forEach(x => arch(x, 8, 48.3, 4.4, 8));
+        [-16, 16].forEach(x => { box(x, 26, 47, 3.4, 5, 3.4, WHITE); put(cone6, WHITE, x, 34.5, 47, 1.9, 7, 1.9); });
+        box(0, 39, 47, 1.4, 9, 1.4, WHITE); box(0, 43.5, 47, 5.6, 1.4, 1.4, WHITE);        // cruz do frontão
+
+        // Torre: fica no chão, encostada na lateral esquerda e recuada, e não em cima do telhado. Deste ângulo a nave esconde a
+        // base dela. Metade de baixo mais larga, com parapeito; dois andares de sinos; cúpula azul
+        const TX = -37, TZ = -20;
+        box(TX, 0, TZ, 20, 48, 20, YELLOW);
+        [-9.4, 9.4].forEach(x => [-9.4, 9.4].forEach(dz => { box(TX + x, 0, TZ + dz, 2.6, 48, 2.6, WHITE); put(cone6, WHITE, TX + x, 57, TZ + dz, 1.3, 5, 1.3); }));
+        box(TX, 26, TZ, 21.6, 1.8, 21.6, WHITE);
+        box(TX, 48, TZ, 23, 2.4, 23, WHITE); box(TX, 50, TZ, 21, 4, 21, WHITE);
+        box(TX, 54, TZ, 14, 30, 14, YELLOW);
+        [-6.4, 6.4].forEach(x => [-6.4, 6.4].forEach(dz => box(TX + x, 54, TZ + dz, 2.3, 30, 2.3, WHITE)));
+        [[68.5, 1.8], [83, 2.8]].forEach(([y, h]) => box(TX, y, TZ, 16.6, h, 16.6, WHITE));
+        [57, 72].forEach(y => { arch(TX, y, TZ + 7.2, 4.6, 6.4); arch(TX + 7.2, y, TZ, 4.6, 6.4, true); });
+        put(cyl20, WHITE, TX, 87, TZ, 7, 3.4, 7);
+        put(new T.SphereGeometry(1, 16, 10), BLUE, TX, 94, TZ, 8.8, 8.8, 8.8);
+        box(TX, 102, TZ, 1.8, 3, 1.8, WHITE); box(TX, 104.5, TZ, 1.3, 8.5, 1.3, WHITE); box(TX, 108.5, TZ, 5, 1.3, 1.3, WHITE);
+        // Mureta branca do adro
+        box(0, 0, 60, 54, 4.5, 2, WHITE); box(27, 0, 46, 2, 4.5, 28, WHITE);
+    }
 
     // Cristo branco sobre a torre redonda com rampa azul. É um detalhe da paisagem: pequeno, mas reconhecível
     function christ(cx, base, z, k) {

@@ -2,7 +2,7 @@
 // Cada parte (coluna, véu, gotas, espuma) é uma malha instanciada; a cada quadro só mudam altura e posição.
 
 const COUNT = 26;
-const FROM = 1572, TO = 1872, Z = -88;    // faixa de água diante dos hotéis, entre a ilhota e a ponte
+const FROM = 1572, TO = 1872, Z = -88;    // faixa de água diante dos hotéis, antes da ponte
 const MAX = 86, MIN = 9;                  // altura em px: no máximo, os telhados dos hotéis continuam aparecendo
 const DROPS = 3;                          // gotas por jato
 const STEP = 4.5, BLEND = 1.4;            // duração de cada figura e da passagem para a seguinte, em s
