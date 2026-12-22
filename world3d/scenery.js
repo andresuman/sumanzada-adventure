@@ -507,9 +507,9 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     balneario(2600, -275);
     function balneario(cx, z) {
         const W = 540, D = 130, left = cx - W / 2, front = z + D / 2, back = z - D / 2, BAYS = 11;
-        const WHITE = new T.Color(1.02, 1.02, 1.0), YELLOW = 0xf0b832, TILES = 0xdcbf94;
-        const L1 = 44, L2 = 77, TOP = 126, ROOF = 140;     // laje da varanda, laje do bloco amarelo, topo do amarelo, cobertura
-        const GLASS_W = 104;                               // trecho envidraçado à esquerda
+        const WHITE = new T.Color(1.02, 1.02, 1.0), YELLOW = 0xfbd233, TILES = 0xdcbf94;
+        const L1 = 44, L2 = 77, TOP = 130, ROOF = 141;     // laje da varanda, laje do bloco amarelo, topo do amarelo, cobertura
+        const GLASS_X = left + 104, GLASS_W = 58;          // único trecho envidraçado: curto, com amarelo dos dois lados
 
         // Piso da praça por baixo de tudo
         land.box(cx, -1, z + 95, W + 60, 1.6, 300, TILES);
@@ -527,19 +527,20 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
 
         // Varanda do segundo piso, recuada, com guarda-corpo
         city.box(cx, L1, z, W + 8, 5, D + 8, WHITE);
-        city.box(cx, L1 + 5, z - 10, W - 8, L2 - L1 - 5, 60, C.glass);
+        city.box(cx, L1 + 5, z - 10, W - 8, L2 - L1 - 5, 60, 0xd8ccb2);
         [L1 + 9, L1 + 14].forEach(y => city.box(cx, y, front + 3, W + 8, 1.3, 1.3, C.metal));
 
         // Bloco de cima: pastilha amarela, janelas corridas e cobertura branca fina
         city.box(cx, L2, z, W + 8, 5, D + 8, WHITE);
         city.box(cx, L2 + 5, z, W, ROOF - L2 - 5, D - 6, C.glass);
-        city.box(left + (W + GLASS_W) / 2, L2 + 5, front - 4, W - GLASS_W, TOP - L2 - 5, 6, YELLOW);
+        [[left, GLASS_X], [GLASS_X + GLASS_W, left + W]].forEach(([a, b]) =>
+            city.box((a + b) / 2, L2 + 5, front - 4, b - a, TOP - L2 - 5, 6, YELLOW));
         for (let i = 0; i <= 32; i++) city.box(left + 3 + i * (W - 6) / 32, TOP, front - 3, i % 4 ? 1.6 : 4, ROOF - TOP, 3, WHITE);
-        for (let i = 0; i <= 6; i++) city.box(left + 3 + i * (GLASS_W - 6) / 6, L2 + 5, front - 3, 2.4, ROOF - L2 - 5, 3, WHITE);
-        [100, TOP - 1].forEach(y => city.box(left + GLASS_W / 2, y, front - 3, GLASS_W, 2.4, 3, WHITE));
+        for (let i = 0; i <= 4; i++) city.box(GLASS_X + i * GLASS_W / 4, L2 + 5, front - 3, 2.4, ROOF - L2 - 5, 3, WHITE);
+        [105, TOP - 1].forEach(y => city.box(GLASS_X + GLASS_W / 2, y, front - 3, GLASS_W, 2.4, 3, WHITE));
         city.box(cx, ROOF, z, W + 14, 5, D + 14, WHITE);
         const sign = new T.Mesh(new T.PlaneGeometry(220, 24), new T.MeshLambertMaterial({ map: signTexture(T), transparent: true }));
-        sign.position.set(cx + 62, (L2 + 5 + TOP) / 2, front - 0.6);
+        sign.position.set(cx + 70, (L2 + 5 + TOP) / 2, front - 0.6);
         scene.add(sign);
 
         // Jardim: espelho d'água, canteiros de borda branca, lâminas brancas inclinadas e bandeiras
