@@ -6,6 +6,7 @@ import { Sculpt, loft } from './sculpt.js';
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const ball = new THREE.IcosahedronGeometry(1, 2);
 const ball0 = new THREE.IcosahedronGeometry(1, 0);
+const puff = new THREE.IcosahedronGeometry(1, 1);
 const fine = new THREE.IcosahedronGeometry(1, 4);
 const pill = new THREE.CylinderGeometry(1, 1, 1, 14);
 const SIDES = [-1, 1];
@@ -411,6 +412,33 @@ function chefHat() {
     return hat;
 }
 
+// ── Caneca de cerveja: vidro grosso com gomos, cerveja dourada, alça e espuma transbordando ──
+function beerMug() {
+    const s = new Sculpt(), GLASS = 0xdcebf2, AMBER = new THREE.Color(0xf29a12), GOLD = new THREE.Color(0xffc53d), SIDES_N = 10;
+    // Corpo: gomos verticais, claros no meio e escuros na dobra; mais dourado no alto, perto da espuma
+    s.add(sheet((u, v) => {
+        const a = u * Math.PI * 2, r = 7.9 + 0.55 * Math.abs(Math.cos(a * SIDES_N / 2));
+        return [Math.sin(a) * r, -9.4 + v * 15.4, Math.cos(a) * r];
+    }, 60, 4), (x, y, z) => AMBER.clone().lerp(GOLD, Math.min(1, Math.abs(Math.cos(Math.atan2(x, z) * SIDES_N / 2)) ** 1.5 * 0.75 + Math.max(0, y + 2) * 0.05)));
+    // Base e borda de vidro
+    s.add(new THREE.CylinderGeometry(8.7, 9, 2.6, 30), GLASS, { y: -10.6 });
+    s.add(new THREE.TorusGeometry(8.35, 0.5, 6, 30).rotateX(Math.PI / 2), GLASS, { y: -9.2 });
+    s.add(new THREE.CylinderGeometry(8.8, 8.6, 1.8, 30, 1, true), GLASS, { y: 6.4 });
+    // Reflexos na frente e bolhas
+    s.add(cube, 0xfff3cf, { x: -4.2, y: -1.8, z: 7.2, sx: 0.8, sy: 10.5, sz: 0.5, ry: -0.52 });
+    [[2.4, -5.5, 0.5], [3.6, -1.8, 0.42], [1.2, 1.4, 0.55], [-1.4, -3.4, 0.4], [4.4, 2.6, 0.45]].forEach(([x, y, r]) =>
+        s.add(ball0, 0xfff0c0, { x, y, z: Math.sqrt(Math.max(0, 70 - x * x)), s: r }));
+    // Espuma: bolhas grandes em volta da borda, uma camada no meio e dois fios que escorrem
+    const foam = (x, y, z, r) => s.add(puff, 0xffffff, { x, y, z, s: r, vary: 0.02 });
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3; foam(Math.sin(a) * 6.7, 8 + (i % 3) * 0.55, Math.cos(a) * 6.7, 3 + (i % 2) * 0.45); }
+    [[0, 10.4, 0, 4.6], [-3, 11, 2, 3], [3.2, 10.8, 1.6, 3.2], [0.4, 11.2, -3, 3]].forEach(b => foam(...b));
+    [[-3.6, 5.4, 7.7, 1.7], [-3.7, 3.4, 7.8, 1.25], [5.2, 5.2, 6.9, 1.5]].forEach(b => foam(...b));
+    // Alça grossa, do lado direito
+    s.tube([[8, 4.6, 0], [11.6, 5, 0], [14.2, 2.6, 0], [14.4, -2, 0], [12, -5.4, 0], [8.2, -5.6, 0]], 1.35, GLASS, 22, 8);
+    // Centraliza corpo e alça no eixo do balanço
+    return { ...paint(s), geometry: s.build().translate(-2.4, -0.4, 0).scale(0.98, 0.98, 0.98) };
+}
+
 // Itens que ficam de propósito como o próprio desenho com espessura de moeda. Rosto de gente: esculpido, perde a semelhança.
 // O valor é a cor da borda
 export const COIN_ITEMS = { item_rayconniff: 0xb9c0c8 };
@@ -426,4 +454,5 @@ export const SCULPTED_ITEMS = {
     item_ballet: balletShoe,
     item_helmet: footballHelmet,
     item_chefhat: chefHat,
+    item_beer: beerMug,
 };

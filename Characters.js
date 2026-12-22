@@ -17,7 +17,8 @@ const CHARACTERS = [
     { key: 'gianluca', name: 'GIANLUCA', collectible: 'sushi' },
     { key: 'livia',    name: 'LÍVIA',    collectible: 'ballet' },
     { key: 'zancan',   name: 'ZANCA',    collectible: 'helmet' },
-    { key: 'giancarlo', name: 'GIAN',    collectible: 'chefhat' }
+    { key: 'giancarlo', name: 'GIAN',    collectible: 'chefhat' },
+    { key: 'giovanni',  name: 'GIO',     collectible: 'beer' }
 ];
 
 const WALK_FRAMES = 4;

@@ -50,6 +50,7 @@ A escolha muda o personagem e o item que ele coleta; o jogo é o mesmo para todo
 | Lívia (dança em vez de andar) | sapatilha de balé |
 | Zanca | mini capacete |
 | Gian | chapéu de chef |
+| Gio | caneca de cerveja |
 
 ## Rodar localmente
 

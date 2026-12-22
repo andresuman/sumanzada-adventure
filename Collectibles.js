@@ -175,6 +175,33 @@ const COLLECTIBLE_TYPES = {
             g.fillStyle(0x1b2440, 1); g.fillRect(24, 68, 48, 3);        // borda da faixa
         },
     },
+    beer: {
+        texture: 'item_beer',      // chave da textura no Phaser
+        label:   'caneca de cerveja',
+        size:    96,               // lado (px) da textura gerada por `draw`
+        scale:   0.25,             // 96px -> 24px no jogo (perto do tamanho da moeda)
+        value:   50,               // pontos por item
+        groupBonus: 100,           // bônus ao pegar todos os itens de um grupo
+        color:   '#ffc42e',        // dourado da cerveja — cor do texto flutuante e do contador no HUD
+        spin:    false,            // caneca não gira como a moeda
+        // Arpejo curto; cada nota é [frequência Hz, atraso em s]
+        sfx: { wave: 'square', gain: 0.13, notes: [[988, 0], [1319, 0.07]] },
+        // Contorno escuro primeiro, cores por cima
+        draw(g) {
+            const foam = [[20, 24, 11], [36, 18, 13], [53, 21, 12], [62, 28, 8]];
+            g.lineStyle(16, 0x2a1c14, 1); g.strokeRoundedRect(58, 38, 26, 36, 11);      // alça
+            g.lineStyle(8, 0xe4eef4, 1);  g.strokeRoundedRect(58, 38, 26, 36, 11);
+            g.fillStyle(0x2a1c14, 1);
+            foam.forEach(([x, y, r]) => g.fillCircle(x, y, r + 4));
+            g.fillRoundedRect(8, 24, 60, 68, 8);
+            g.fillStyle(0xe4eef4, 1); g.fillRoundedRect(12, 28, 52, 60, 5);             // vidro
+            g.fillStyle(0xf5a81c, 1); g.fillRect(16, 32, 44, 49);                       // cerveja
+            g.fillStyle(0xffd25e, 1); [20, 35, 50].forEach(x => g.fillRect(x, 40, 6, 36));
+            g.fillStyle(0xffffff, 1);
+            foam.forEach(([x, y, r]) => g.fillCircle(x, y, r));
+            g.fillRect(12, 26, 54, 10); g.fillCircle(21, 39, 6);                        // espuma que escorre
+        },
+    },
 };
 
 // Grupos de itens ao longo da fase (x em px do mundo).
