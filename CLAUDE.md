@@ -43,7 +43,7 @@ com os mesmos sprites.
   480×270: **não inclinar nem girar a câmera**, senão textos, HUD e colisões deixam de bater com a imagem.
 - `scenery.js`: cenário por código nas mesmas posições (x) da pintura 2D. Peças paradas entram pelo `Builder`, que funde tudo
   em poucas malhas. Nada na frente de z = 0, para não esconder capivara ou item.
-- Estilo do cenário: formas simples e cores chapadas. **Sem textos ou detalhes miúdos** que destoem (única exceção: a placa do Balneário);
+- Estilo do cenário: formas simples e cores chapadas. **Sem textos ou detalhes miúdos** que destoem (única exceção: o nome na fachada do Balneário);
   pontos da cidade são referência reconhecível, não protagonistas.
 - O Three.js só é baixado se o 3D for escolhido (`import()`). Sem WebGL2, com falha de download ou com contexto perdido, segue em 2D.
 

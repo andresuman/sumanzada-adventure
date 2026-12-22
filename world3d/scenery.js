@@ -279,9 +279,30 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
         strut(-46, 3, 46, 3); strut(-24, 25, 24, 25); strut(0, 25, 0, 46);
         [-1, 1].forEach(d => { strut(d * 20, 3, d * 20, 27); strut(0, 26, d * 11, 37); strut(d * 20, 19, d * 34, 4); });
 
-        // Estrada que atravessa o portal e some no vale, com o canteiro de pedra no meio
-        [-43, 43].forEach(ax => { for (let d = 0; d < 10; d++) land.box(cx + ax, -1.4, -60 - d * 60, 76, 2, 61, C.asphalt); });
-        [-1, 1].forEach(d => land.box(cx + d * 10, -1.2, -330, 2.4, 2.2, 400, 0xe9b93a));
+        // Rua que atravessa o portal e segue em curva até sumir atrás das árvores da direita: em linha reta ela
+        // teria que acabar em algum ponto do gramado, à vista
+        const route = new T.CatmullRomCurve3([
+            [cx, -28], [cx, -170], [cx + 4, -320], [cx + 30, -470], [cx + 95, -600], [cx + 220, -690], [cx + 400, -735], [cx + 620, -752], [cx + 860, -756],
+        ].map(([x, rz]) => new T.Vector3(x, 0, rz)));
+        // Faixa que acompanha a rua; `side` desloca do eixo, e a largura vai de w0 a w1 no fim do trecho [from, to]
+        const strip = (from, to, side, w0, w1, y, color) => {
+            const N = Math.ceil((to - from) * 60), pos = [];
+            const edge = (n) => {
+                const t = from + (to - from) * n / N, c = route.getPointAt(t), d = route.getTangentAt(t);
+                const half = (w0 + (w1 - w0) * n / N) / 2, nx = -d.z, nz = d.x;     // normal para a direita de quem vai
+                return [side - half, side + half].map(o => [c.x + nx * o, y, c.z + nz * o]);
+            };
+            for (let n = 0; n < N; n++) {
+                const [l0, r0] = edge(n), [l1, r1] = edge(n + 1);
+                pos.push(...l0, ...r0, ...r1, ...l0, ...r1, ...l1);
+            }
+            const g = new T.BufferGeometry();
+            g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+            land.add(g, color);
+        };
+        strip(0, 1, 0, 166, 96, 0.5, C.asphalt);
+        [-1, 1].forEach(d => strip(0.06, 1, d * 5, 2.4, 2, 0.8, 0xe9b93a));
+        strip(0.09, 0.26, 0, 7, 1, 1, C.grass);
         land.box(cx, 0, z + 44, 15, 7, 52, STONE);
         [30, 46, 62].forEach((dz, i) => bush(cx - 2, z + dz, 7 + (i % 2) * 2, pick(GREENS)));
     }
@@ -481,47 +502,67 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
 
     // ── Praça e Balneário Municipal (x 2200–2972) ─────────────────────────────
     section(5);
-    for (let i = 0; i < 9; i++) tree(range(2255, 2305), range(-240, -90), range(95, 155));
+    for (let i = 0; i < 8; i++) tree(range(2250, 2285), range(-235, -90), range(90, 145));
     for (let i = 0; i < 12; i++) tree(range(2110, 2330), range(-340, -255), range(105, 195));
-    balneario(2560, -270);
+    balneario(2600, -275);
     function balneario(cx, z) {
-        const w = 420;
-        city.box(cx, 0, z - 40, w - 30, 52, 60, 0xcbb489);
-        city.box(cx, 52, z, w, 5, 130, 0xe8dcc3);
-        for (let i = 0; i < 15; i++) {
-            const x = cx - w / 2 + 14 + i * ((w - 28) / 14);
-            city.box(x, 0, z + 56, 6, 52, 6, 0xf0e6d2);
-            city.box(x, 57, z + 56, 5, 40, 5, 0xf0e6d2);
-            if (i < 14) city.box(x + 14, 6, z - 8, 20, 38, 2, C.glass);
+        const W = 540, D = 130, left = cx - W / 2, front = z + D / 2, back = z - D / 2, BAYS = 11;
+        const WHITE = new T.Color(1.02, 1.02, 1.0), YELLOW = 0xf0b832, TILES = 0xdcbf94;
+        const L1 = 44, L2 = 77, TOP = 126, ROOF = 140;     // laje da varanda, laje do bloco amarelo, topo do amarelo, cobertura
+        const GLASS_W = 104;                               // trecho envidraçado à esquerda
+
+        // Piso da praça por baixo de tudo
+        land.box(cx, -1, z + 95, W + 60, 1.6, 300, TILES);
+
+        // Térreo aberto sobre pilares: enxerga-se o pátio e a galeria baixa dos fundos
+        for (let i = 0; i <= BAYS; i++) {
+            const x = left + 6 + i * (W - 12) / BAYS;
+            [front - 5, z, back + 5].forEach(pz => city.box(x, 0, pz, 6, L1, 6, WHITE));
+            city.box(x, L1 + 5, front - 5, 5.5, L2 - L1 - 5, 5.5, WHITE);
         }
-        city.box(cx, 57, z - 20, w - 24, 40, 70, C.glass);
-        [62, 69].forEach(y => city.box(cx, y, z + 62, w, 1.4, 1.4, C.metal));
-        city.box(cx, 97, z, w + 14, 56, 140, C.yellow);
-        city.box(cx, 153, z, w + 20, 6, 146, 0xfaf0dc);
-        for (let i = 0; i < 24; i++) city.box(cx - w / 2 + 12 + i * (w - 24) / 23, 137, z + 70, 13, 10, 2, C.glass);
-        const sign = new T.Mesh(new T.PlaneGeometry(230, 34), new T.MeshLambertMaterial({ map: signTexture(T), transparent: true }));
-        sign.position.set(cx + 24, 116, z + 71.5);
+        city.box(left + 60, 0, z - 10, 110, L1, 80, 0xcfc4ad);
+        for (let i = 0; i < 4; i++) city.box(left + 22 + i * 25, 8, z + 31, 18, 28, 2, C.glass);
+        city.box(cx, 0, back - 70, W, 30, 8, YELLOW); city.box(cx, 30, back - 66, W + 6, 3, 22, WHITE);
+        land.box(cx + 40, 0, back - 28, 260, 1.8, 26, C.pool);
+
+        // Varanda do segundo piso, recuada, com guarda-corpo
+        city.box(cx, L1, z, W + 8, 5, D + 8, WHITE);
+        city.box(cx, L1 + 5, z - 10, W - 8, L2 - L1 - 5, 60, C.glass);
+        [L1 + 9, L1 + 14].forEach(y => city.box(cx, y, front + 3, W + 8, 1.3, 1.3, C.metal));
+
+        // Bloco de cima: pastilha amarela, janelas corridas e cobertura branca fina
+        city.box(cx, L2, z, W + 8, 5, D + 8, WHITE);
+        city.box(cx, L2 + 5, z, W, ROOF - L2 - 5, D - 6, C.glass);
+        city.box(left + (W + GLASS_W) / 2, L2 + 5, front - 4, W - GLASS_W, TOP - L2 - 5, 6, YELLOW);
+        for (let i = 0; i <= 32; i++) city.box(left + 3 + i * (W - 6) / 32, TOP, front - 3, i % 4 ? 1.6 : 4, ROOF - TOP, 3, WHITE);
+        for (let i = 0; i <= 6; i++) city.box(left + 3 + i * (GLASS_W - 6) / 6, L2 + 5, front - 3, 2.4, ROOF - L2 - 5, 3, WHITE);
+        [100, TOP - 1].forEach(y => city.box(left + GLASS_W / 2, y, front - 3, GLASS_W, 2.4, 3, WHITE));
+        city.box(cx, ROOF, z, W + 14, 5, D + 14, WHITE);
+        const sign = new T.Mesh(new T.PlaneGeometry(220, 24), new T.MeshLambertMaterial({ map: signTexture(T), transparent: true }));
+        sign.position.set(cx + 62, (L2 + 5 + TOP) / 2, front - 0.6);
         scene.add(sign);
 
-        // Jardim em patamares, piscina e bandeiras
-        land.box(cx, -1, z + 122, 470, 1.8, 100, C.path);
-        land.box(cx + 96, 0, z + 92, 170, 3, 26, C.white); land.box(cx + 96, 1, z + 92, 160, 3, 19, C.pool);
-        [-150, -84, -18].forEach((dx, i) => {
-            land.box(cx + dx, 0, z + 120 + i * 12, 54, 5, 24, C.stone);
-            land.box(cx + dx, 3, z + 120 + i * 12, 49, 4, 19, C.grass);
-            bush(cx + dx - 12, z + 120 + i * 12, 8, pick(GREENS)); bush(cx + dx + 12, z + 122 + i * 12, 6, C.redLeaf);
+        // Jardim: espelho d'água, canteiros de borda branca, lâminas brancas inclinadas e bandeiras
+        const lawn2 = (x, gz, w, d) => { land.box(x, 0, gz, w, 2.4, d, WHITE); land.box(x, 1, gz, w - 5, 2.4, d - 5, C.grass); };
+        land.box(cx + 20, 0, front + 24, 190, 3, 28, WHITE); land.box(cx + 20, 1, front + 24, 182, 3, 21, C.pool);
+        bush(cx - 34, front + 24, 8, pick(GREENS)); bush(cx - 4, front + 22, 6, 0x9fb63a);
+        lawn2(cx - 170, front + 26, 150, 34); lawn2(cx - 120, front + 76, 190, 36); lawn2(cx + 196, front + 28, 120, 34); lawn2(cx + 170, front + 84, 150, 30);
+        for (let i = 0; i < 9; i++) city.box(cx + 6 + i * 11, 1, front + 72, 3, 19, 24, WHITE, { rz: 0.55 });
+        [[-222, 0xf2c12e], [-210, 0x2e9e4a], [-198, 0xe8e8ee]].forEach(([dx, color]) => {
+            city.box(cx + dx, 0, front + 62, 1.6, 86, 1.6, C.metal);
+            city.box(cx + dx + 9, 71, front + 62, 17, 11, 1, color);
         });
-        [[-178, 0x2e9e4a], [-166, 0x1e58b0], [-154, 0xc62828]].forEach(([dx, color]) => {
-            city.box(cx + dx, 0, z + 100, 1.6, 88, 1.6, C.metal);
-            city.box(cx + dx + 11, 74, z + 100, 20, 12, 1, color);
-        });
+        // Mata fechada logo atrás do prédio
+        for (let i = 0; i < 26; i++) tree(left - 10 + i * (W + 40) / 25, range(back - 190, back - 110), range(165, 225), pick([0x24592a, 0x2c6630, 0x1f4d26, 0x376f33]));
     }
-    [2352, 2420, 2790, 2838, 2890].forEach((x, i) => palm(x, -78 - (i % 2) * 34, 96 + (i % 3) * 16));
-    for (let i = 0; i < 11; i++) bush(2770 + i * 26, range(-74, -50), range(11, 17), i % 3 ? pick(GREENS) : C.redLeaf);
-    for (let i = 0; i < 18; i++) tree(range(2830, 3260), range(-420, -160), range(90, 170));
-    // Guarda-corpo entre a calçada e a praça
-    for (let x = 2330; x < 2560; x += 9) city.box(x, 0, -36, 1.5, 24, 1.5, C.metal);
-    city.box(2445, 23, -36, 232, 2.4, 2.4, C.metal);
+    // Cicas e palmeiras da frente, longe da placa
+    [[2352, 40], [2470, 34], [2752, 38]].forEach(([x, h]) => palm(x, -66, h));
+    [2862, 2905, 2948].forEach((x, i) => palm(x, -84 - (i % 2) * 30, 100 + i * 12));
+    for (let i = 0; i < 9; i++) bush(2800 + i * 28, range(-70, -50), range(10, 15), i % 3 ? pick(GREENS) : C.redLeaf);
+    for (let i = 0; i < 18; i++) tree(range(2925, 3280), range(-420, -160), range(90, 170));
+    // Guarda-corpo branco entre a calçada e a praça
+    for (let x = 2330; x < 2560; x += 9) city.box(x, 0, -36, 1.5, 22, 1.5, C.white);
+    city.box(2445, 21, -36, 232, 2.4, 2.4, C.white);
     // Casinhas ao longe
     for (let i = 0; i < 34; i++) {
         const x = range(2740, 3420), z = range(-900, -520), w = range(24, 40), h = range(16, 28);
@@ -732,9 +773,8 @@ function waterTexture(T) {
 }
 
 function signTexture(T) {
-    return canvasTexture(T, 920, 136, (g, w) => {
-        g.fillStyle = '#23407a'; g.textAlign = 'center';
-        g.font = 'bold 74px Arial, sans-serif'; g.fillText('BALNEÁRIO MUNICIPAL', w / 2, 70, w - 20);
-        g.font = 'bold 34px Arial, sans-serif'; g.fillText('SAUNA  ·  PISCINA  ·  FISIOTERAPIA', w / 2, 118);
+    return canvasTexture(T, 1024, 112, (g, w) => {
+        g.fillStyle = '#1f4f9c'; g.textAlign = 'center';
+        g.font = 'bold 84px Arial, sans-serif'; g.fillText('BALNEÁRIO  MUNICIPAL', w / 2, 86, w - 16);
     });
 }
