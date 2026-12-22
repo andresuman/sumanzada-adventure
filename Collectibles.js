@@ -150,29 +150,26 @@ const COLLECTIBLE_TYPES = {
         // Arpejo curto; cada nota é [frequência Hz, atraso em s]
         sfx: { wave: 'square', gain: 0.13, notes: [[988, 0], [1319, 0.07]] },
     },
-    chefhat: {
-        texture: 'item_chefhat',   // chave da textura no Phaser
-        label:   'chapéu de chef',
+    hammer: {
+        texture: 'item_hammer',    // chave da textura no Phaser
+        label:   'martelo',
         size:    96,               // lado (px) da textura gerada por `draw`
         scale:   0.25,             // 96px -> 24px no jogo (perto do tamanho da moeda)
         value:   50,               // pontos por item
         groupBonus: 100,           // bônus ao pegar todos os itens de um grupo
-        color:   '#ffffff',        // branco do chapéu — cor do texto flutuante e do contador no HUD
-        spin:    false,            // chapéu não gira como a moeda
+        color:   '#f0b46a',        // madeira do cabo — cor do texto flutuante e do contador no HUD
+        spin:    false,            // martelo não gira como a moeda
         // Arpejo curto; cada nota é [frequência Hz, atraso em s]
         sfx: { wave: 'square', gain: 0.13, notes: [[988, 0], [1319, 0.07]] },
-        // Contorno escuro primeiro, branco por cima
+        // Contorno escuro primeiro, cores por cima. Na diagonal: batente à esquerda, unha à direita, cabo para baixo
         draw(g) {
-            const puffs = [[24, 36, 19], [48, 26, 22], [72, 36, 19], [36, 46, 17], [60, 46, 17]];
-            g.fillStyle(0x1b2440, 1);
-            puffs.forEach(([x, y, r]) => g.fillCircle(x, y, r + 4));
-            g.fillRect(20, 46, 56, 44);
-            g.fillStyle(0xffffff, 1);
-            puffs.forEach(([x, y, r]) => g.fillCircle(x, y, r));
-            g.fillRect(24, 46, 48, 40);
-            g.fillStyle(0xc9d4ea, 1);
-            [34, 47, 60].forEach(x => g.fillRect(x, 48, 3, 18));        // pregas
-            g.fillStyle(0x1b2440, 1); g.fillRect(24, 68, 48, 3);        // borda da faixa
+            const poly = (color, pts) => { g.fillStyle(color, 1); g.fillPoints(pts.map(([x, y]) => ({ x, y })), true); };
+            poly(0x2a1c14, [[33, 38], [47, 26], [93, 80], [77, 94]]);            // cabo
+            poly(0xd9954c, [[38, 38], [47, 31], [87, 80], [78, 88]]);
+            poly(0xf0b46a, [[41, 36], [47, 31], [87, 80], [82, 84]]);
+            poly(0x1f242b, [[2, 47], [18, 31], [26, 36], [30, 14], [52, 4], [76, 9], [94, 30], [88, 36], [68, 27], [58, 28], [42, 46], [34, 45], [18, 63]]);
+            poly(0x7d8792, [[8, 47], [18, 37], [29, 41], [34, 18], [52, 9], [73, 14], [88, 31], [68, 22], [56, 23], [41, 40], [32, 40], [18, 57]]);
+            poly(0xb9c2cb, [[34, 18], [52, 9], [73, 14], [80, 21], [66, 17], [52, 16], [38, 25]]);      // brilho
         },
     },
     beer: {

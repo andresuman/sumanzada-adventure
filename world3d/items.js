@@ -387,29 +387,28 @@ function footballHelmet() {
     return { geometry: g, material: paint(new Sculpt()).material };
 }
 
-// ── Chapéu de chef: faixa reta com pregas e a parte de cima fofa, em gomos ──
-function chefHat() {
-    const s = new Sculpt(), WHITE = new THREE.Color(0xffffff), CREASE = new THREE.Color(0xb4c0d8), LOBES = 9;
-    // Contorno da parte fofa, da faixa até o centro do topo: [raio, altura]
-    const PUFF = [[8.2, -2.2], [9.4, -0.8], [11.8, 1.4], [13.2, 4.4], [13.1, 7.4], [11.2, 10], [7.8, 11.6], [3.8, 12.2], [0, 11.9]];
-    const lobe = (a) => Math.abs(Math.cos(a * LOBES / 2)) ** 0.55;             // 1 no meio do gomo, 0 na dobra
-    s.add(sheet((u, v) => {
-        const a = u * Math.PI * 2, f = v * (PUFF.length - 1), i = Math.min(PUFF.length - 2, Math.floor(f)), t = f - i;
-        const r = PUFF[i][0] + (PUFF[i + 1][0] - PUFF[i][0]) * t, y = PUFF[i][1] + (PUFF[i + 1][1] - PUFF[i][1]) * t;
-        const k = 0.88 + 0.14 * lobe(a), dip = (1 - lobe(a)) * Math.min(1, r / 6);
-        return [Math.sin(a) * r * k, y - dip * (y > 6 ? 1.1 : 0), Math.cos(a) * r * k];
-    }, 72, 16), (x, y, z) => CREASE.clone().lerp(WHITE, Math.min(1, 0.25 + lobe(Math.atan2(x, z)) * 1.05)));
-    // Faixa com pregas verticais e a barra dobrada embaixo
-    s.add(sheet((u, v) => {
-        const a = u * Math.PI * 2, r = 8.5 + 0.22 * Math.cos(a * 22);
-        return [Math.sin(a) * r, -11.5 + v * 9.6, Math.cos(a) * r];
-    }, 88, 1), (x, y, z) => (Math.cos(Math.atan2(x, z) * 22) > -0.35 ? WHITE : CREASE));
-    s.add(new THREE.CylinderGeometry(8.95, 8.95, 2.6, 36, 1, true), WHITE, { y: -10.4 });
-    s.add(new THREE.TorusGeometry(8.95, 0.22, 4, 36).rotateX(Math.PI / 2), 0x8f9dbb, { y: -9.1 });
-    s.add(ball, 0x9aa6bf, { y: -9.5, sx: 8.3, sy: 0.3, sz: 8.3 });            // fundo, visto por baixo
-    const hat = paint(s);
-    hat.material.emissive.set(0x3c404c);      // o verde refletido do gramado mancharia o branco
-    return hat;
+// ── Martelo de unha: cabo de madeira, batente redondo de um lado e unha curva partida em duas do outro ──
+function hammer() {
+    const s = new Sculpt(), STEEL = 0x8b95a0, LIGHT = 0xb7c0c9, DARK = 0x5f6872;
+    // Cabo em pé (depois tudo é inclinado): fino perto da cabeça, barriga no meio e ponta alargada. [distância, 0, meia largura, meia espessura]
+    const handle = loft([[-2.6, 0, 1.5, 1.15], [2.4, 0, 1.5, 1.15], [5, 0, 1.75, 1.4], [10, 0, 2.2, 1.7], [15, 0, 2.25, 1.7], [18.4, 0, 2.65, 1.95], [19.8, 0, 2.5, 1.8], [20.2, 0, 2, 1.4]], 12, 2.4);
+    handle.rotateZ(-Math.PI / 2);
+    s.add(handle, (x, y, z) => (Math.sin(x * 5 + z * 2.4 + y * 0.12) > 0.35 ? 0xcf8d47 : 0xe5aa63), { vary: 0.03 });
+    s.add(cube, 0xf0cf98, { y: 2.75, sx: 2.6, sy: 0.3, sz: 1.7 });             // topo do cabo aparecendo no olho do martelo
+    // Miolo da cabeça, pescoço e batente
+    s.add(loft([[-3.4, 0.4, 1.7, 1.6], [-2.2, 0, 2.6, 2.1], [2, 0, 2.6, 2.1], [3.4, 0.4, 1.9, 2]], 8, 4), STEEL);
+    s.add(new THREE.CylinderGeometry(1.7, 1.7, 2.6, 16).rotateZ(Math.PI / 2), DARK, { x: -4.4, y: 0.4 });
+    s.add(new THREE.CylinderGeometry(2.5, 2.3, 3.6, 18).rotateZ(Math.PI / 2), STEEL, { x: -7.2, y: 0.4 });
+    s.add(new THREE.CylinderGeometry(2.1, 2.5, 0.5, 18).rotateZ(Math.PI / 2), LIGHT, { x: -9.2, y: 0.4 });
+    // Unha: duas pontas que se separam a partir de um terço, curvas para baixo e cada vez mais finas
+    SIDES.forEach(d => s.add(sheet((t, v) => {
+        const a = t * 1.05, cx = 2.8 + Math.sin(a) * 9.6, cy = 0.5 - (1 - Math.cos(a)) * 8.6;
+        const thick = 1.9 * (1 - t) ** 0.8 + 0.22, inner = Math.max(0, t - 0.28) * 1.15, outer = 2 + Math.sin(t * Math.PI) * 0.25;
+        const k = Math.round(v * 4) % 4, up = k === 0 || k === 3 ? 1 : -1, z = k < 2 ? inner : outer;
+        return [cx + Math.sin(a) * thick * up, cy + Math.cos(a) * thick * up, d * z];
+    }, 12, 4), (x, y) => (y > 1.2 - (x - 3) * 0.32 ? LIGHT : STEEL)));
+    // Inclinado como nas fotos: batente à esquerda, cabo para baixo à direita
+    return { ...paint(s), geometry: s.build().translate(0.2, 7, 0).rotateZ(0.72).scale(1.24, 1.24, 1.24) };
 }
 
 // ── Caneca de cerveja: vidro grosso com gomos, cerveja dourada, alça e espuma transbordando ──
@@ -453,6 +452,6 @@ export const SCULPTED_ITEMS = {
     item_sushi: salmonSushi,
     item_ballet: balletShoe,
     item_helmet: footballHelmet,
-    item_chefhat: chefHat,
+    item_hammer: hammer,
     item_beer: beerMug,
 };
