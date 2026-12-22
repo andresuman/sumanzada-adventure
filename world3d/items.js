@@ -57,28 +57,44 @@ function accordion() {
     return paint(s);
 }
 
-// ── Tênis de corrida: solado alto de espuma, cabedal branco, calcanhar e cadarço verdes ──
+// ── Tênis de corrida de placa: espuma alta com o calcanhar em ponta, bico levantado, verde-limão que clareia até o branco ──
 function runningShoe() {
-    const s = new Sculpt(), WHITE = 0xffffff, GREEN = 0x74d822, FOAM = 0xdfe2e6;
-    s.add(loft([
-        [-13.8, -4.4, 1.6, 2.6], [-12.6, -4.9, 2.9, 4], [-7, -5.4, 3, 4.6], [0, -5.7, 2.5, 4.1], [6, -5.6, 2.4, 5], [10.4, -5, 2.1, 4.7], [13.2, -4.1, 1.5, 3.6], [14.4, -3.6, 0.8, 2],
-    ], 16, 3), FOAM);
-    const upper = loft([
-        [-12.4, -0.6, 2.6, 2.2], [-11.4, 0.4, 4.7, 3.3], [-9, 0.3, 4.6, 3.8], [-6, 0, 4.1, 4], [-3, 0.1, 4.5, 4.1], [0, -0.5, 4, 4.1], [3, -1.3, 3.2, 4.2],
-        [6.4, -2, 2.5, 4.4], [9.6, -2.3, 2.2, 4.2], [12, -2.6, 1.8, 3.3], [13.4, -2.9, 1.1, 2],
-    ], 18, 2.3);
-    s.add(upper, WHITE, { vary: 0.025 });
-    s.add(loft([[-12.7, -0.8, 2.3, 2.2], [-11.7, -0.2, 3.7, 3.6], [-9, -1, 2.9, 4.1], [-7, -1.8, 1.7, 4.2], [-5.8, -2.2, 0.8, 4.1]], 16, 2.3), GREEN);      // contraforte
-    s.add(ball, 0x3d4650, { x: -7.6, y: 4.1, sx: 3.6, sy: 0.9, sz: 2.6, rz: -0.06 });
-    s.add(ball, GREEN, { x: -3.6, y: 5.4, sx: 1, sy: 2.6, sz: 2.4, rz: 0.5 });        // língua
-    for (let i = 0; i < 4; i++) {
-        const x = -1.7 + i * 2.1, y = 4.3 - i * 0.95;
-        SIDES.forEach(d => s.bar([x - 0.8, y, d * 2.4], [x + 0.9, y - 0.4, -d * 2.4], 0.45, GREEN, 5));
+    const s = new Sculpt(), VOLT = new THREE.Color(0xb9ec12), WHITE = new THREE.Color(0xf7f8f4), PALE = 0xe6ee72, DARK = 0x23262a, CREAM = 0xf3efdf;
+    // Perfis medidos em foto: [x, topo, base, meia largura], com o chão em y = 0
+    const UPPER = [
+        [-12.6, 9, 4.6, 2], [-11.8, 11.2, 4.4, 2.9], [-10, 10.2, 4.2, 3.4], [-8.2, 9.2, 4, 3.6], [-6.2, 10.4, 3.9, 3.6], [-4.3, 11.4, 3.7, 3.5], [-1.3, 10.5, 3.3, 3.6],
+        [1.6, 9.4, 3.1, 3.9], [4.5, 8.4, 3, 4.3], [8.9, 7, 3, 4.6], [12.2, 6, 3.5, 3.7], [13.5, 5.4, 3.9, 2.5], [14, 4.9, 4.2, 1.3],
+    ];
+    const FOAM = [
+        [-14.6, 5.5, 5.1, 0.7], [-13, 5.3, 2.9, 2.8], [-11.8, 5, 1.2, 3.9], [-9, 4.7, 0.2, 4.4], [-5, 4.3, 0, 4.2], [0, 3.8, 0, 4], [4, 3.5, 0.05, 4.6],
+        [7.5, 3.4, 0.45, 5], [10.6, 3.8, 1.4, 4.5], [13, 4.6, 3, 3], [14.3, 4.9, 4.1, 1.2],
+    ];
+    const rings = (profile) => profile.map(([x, top, base, half]) => [x, (top + base) / 2, (top - base) / 2, half]);
+    const LOW = 5.8;        // desce o conjunto para o centro ficar na origem
+    s.add(loft(rings(UPPER), 18, 2.2), (x) => WHITE.clone().lerp(VOLT, Math.min(1, Math.max(0, (x + 8) / 15))), { y: -LOW, vary: 0.025 });
+    s.add(loft(rings(FOAM), 18, 3), (x, y) => (x < -1 && y + LOW > 3.4 ? VOLT : x < -1 ? WHITE : PALE), { y: -LOW });
+    s.add(loft([[-1, 0, 0.3, 3.7], [4, 0, 0.35, 4.4], [7.5, 0.4, 0.4, 4.8], [10.6, 1.3, 0.45, 4.4], [13, 2.9, 0.5, 2.9], [14.6, 4.3, 0.4, 1]], 12, 3), DARK, { y: -LOW });      // sola
+
+    s.add(ball, 0x59625f, { x: -8.1, y: 9.5 - LOW, sx: 3.1, sy: 0.65, sz: 2.3 });       // boca do tênis
+    s.add(cube, VOLT, { x: -12.4, y: 10.6 - LOW, sx: 0.7, sy: 1.8, sz: 1.8, rz: -0.35 });     // puxador do calcanhar
+    // Cadarço cruzado e ilhoses claros
+    for (let i = 0; i < 5; i++) {
+        const x = -2.8 + i * 1.75, y = 11 - i * 0.62 - LOW;
+        SIDES.forEach(d => {
+            s.bar([x - 0.5, y, d * 1.9], [x + 0.9, y - 0.2, -d * 1.9], 0.36, CREAM, 5);
+            s.add(cube, CREAM, { x: x + 0.1, y: y - 0.75, z: d * 2.35, sx: 1.2, sy: 0.7, sz: 0.6, rz: -0.34, rx: d * 0.7 });
+        });
     }
-    SIDES.forEach(d => {
-        s.tube([[-2.8, 5, d * 0.4], [-2.6, 7, d * 2.2], [-0.6, 6.6, d * 3.6], [-1, 4.4, d * 2.8]], 0.4, GREEN, 12, 5);
-        s.tube([[-6, -2.6, d * 4.3], [-1, -0.4, d * 4.25], [4, -2.2, d * 4.5], [9.4, -3, d * 4.3]], 0.42, GREEN, 14, 5);
-    });
+    // Faixa lateral escura que sobe do bico ao calcanhar, colada na superfície
+    const sideZ = (x, y) => Math.max(...[UPPER, FOAM].map(profile => {
+        const n = profile.findIndex(p => p[0] > x), p = profile[n - 1], q = profile[n], t = (x - p[0]) / (q[0] - p[0]);
+        const [top, base, half] = [1, 2, 3].map(k => p[k] + (q[k] - p[k]) * t), v = (y - (top + base) / 2) / ((top - base) / 2);
+        return Math.abs(v) < 1 ? half * (1 - Math.abs(v) ** 2.2) ** (1 / 2.2) : 0;
+    }));
+    SIDES.forEach(d => s.add(sheet((u, v) => {
+        const x = 7.6 - u * 17.4, base = 4.05 + u ** 1.5 * 4, y = base + v * 2.5 * Math.sin(Math.PI * (0.12 + u * 0.88));
+        return [x, y - LOW, d * (sideZ(x, y) + 0.22)];
+    }, 22, 3), DARK));
     return paint(s);
 }
 

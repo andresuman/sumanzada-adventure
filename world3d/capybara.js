@@ -1,63 +1,95 @@
-// Capivara low-poly. Medidas em px do jogo, olhando para a esquerda (-x), com os pés em y = 0; o tamanho acompanha o
-// sprite do Phaser (61×44).
+// Capivara low-poly, com as proporções tiradas de fotos de perfil: cabeça alta em um pescoço grosso que continua o peito,
+// focinho em bloco, dorso que sobe até a garupa, pernas curtas e escuras.
+// Medidas em px do jogo, olhando para a esquerda (-x), com os pés em y = 0; o tamanho acompanha o sprite do Phaser (61×44).
 import * as THREE from '../vendor/three-0.185.0/three.module.min.js';
 import { Sculpt, loft } from './sculpt.js';
 
-const FUR = 0x9c6236, BACK = 0x855029, BELLY = 0xb98452, FACE = 0x7d4d2b, SNOUT = 0x49301f, SKIN = 0x33231a;
-const SIZE = 66;          // comprimento do modelo que corresponde à largura do sprite
-
-// Pelo: dorso mais escuro, barriga clara; a variação entre faces imita o pelo grosso e desgrenhado
-const furAt = (x, y) => (y > 31 ? BACK : y < 15 ? BELLY : FUR);
+const FUR = 0xa3633a, FUR_LIGHT = 0xc07f4c, FUR_DARK = 0x74452a, FACE = 0x8f6244, NOSE = 0x453a36, LIMB = 0x4b3c33, SKIN = 0x2c2422;
+const SIZE = 65;          // comprimento do modelo que corresponde à largura do sprite
 
 const clamp = (t) => Math.min(1, Math.max(0, t));
-const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), clamp(t));
+
+// Tronco: [x, topo, base, meia largura], do pescoço à garupa
+const TRUNK = [
+    [-21, 40.5, 29.5, 4.8], [-17, 41.3, 21.5, 6.6], [-12.5, 40, 15.8, 8.6], [-7, 38, 13.8, 10], [-1, 37.2, 13.4, 11], [6, 38.8, 13.6, 12],
+    [13, 40.6, 14.2, 12.6], [19, 40.2, 14, 12.4], [24.5, 37.6, 14, 11.2], [29, 33, 15.6, 8.6], [32, 28.2, 18.6, 5.2], [33, 25.5, 21, 2.4],
+];
+
+// Ponto da superfície do tronco: a = 0 no dorso, ±π na barriga
+function onTrunk(x, a) {
+    let i = 0;
+    while (i < TRUNK.length - 2 && TRUNK[i + 1][0] < x) i++;
+    const p = TRUNK[i], q = TRUNK[i + 1], t = clamp((x - p[0]) / (q[0] - p[0]));
+    const [top, base, half] = [1, 2, 3].map(k => p[k] + (q[k] - p[k]) * t);
+    return [x, (top + base) / 2 + Math.cos(a) * (top - base) / 2, Math.sin(a) * half];
+}
 
 export function capybaraParts() {
     const ball = new THREE.IcosahedronGeometry(1, 1), cube = new THREE.BoxGeometry(1, 1, 1);
 
-    // Corpo de barril, mais alto na garupa, que termina redonda e sem rabo
-    const body = new Sculpt()
-        .add(loft([
-            [-23, 27.5, 6.6, 5.2], [-18, 26, 9.4, 7.4], [-11, 24, 11.6, 9.8], [-3, 23, 12.6, 11.4], [6, 23, 13.2, 12.2],
-            [14, 23.4, 13.6, 12.2], [21, 23, 12.6, 11], [26, 21.6, 10.2, 8.8], [29, 20, 6.6, 5.6], [30, 19.4, 3, 2.6],
-        ], 14, 2.15), furAt, { vary: 0.1 });
-
-    // Cabeça comprida e quadrada, de perfil quase reto do alto do crânio ao focinho rombudo. Origem no pescoço
-    const head = new Sculpt()
-        .add(loft([
-            [5, -2, 7, 6], [0, 0.6, 8.8, 7.2], [-5, 0.9, 8.8, 7.2], [-10, -0.4, 8.1, 6.3], [-15, -1.5, 7.5, 5.8],
-            [-19, -1.9, 7.2, 5.9], [-21.4, -1.7, 6.2, 5.2], [-22.2, -1.4, 4.4, 3.8],
-        ], 14, 2.7), (x, y) => {
-            // Do castanho do corpo ao quase preto do focinho, sem degrau
-            const fur = y < -4.5 ? mix(BELLY, FUR, 0.5) : FUR;
-            return x > -13 ? mix(fur, FACE, clamp((-x - 4) / 9)) : mix(FACE, SNOUT, clamp((-x - 14) / 5));
-        }, { vary: 0.07 });
-    [-1, 1].forEach(d => {
-        head.add(ball, SKIN, { x: -21.8, y: 1.6, z: d * 2.5, sx: 1, sy: 0.9, sz: 1.2 });                      // narinas no alto do focinho
-        head.add(cube, SKIN, { x: -16, y: -5.3, z: d * 5.5, sx: 10, sy: 0.7, sz: 0.8, ry: d * 0.02, rz: 0.06 });   // boca
-        head.add(ball, FACE, { x: 2.4, y: 9.4, z: d * 5, sx: 2.3, sy: 2.8, sz: 1.3, rz: -0.35 });              // orelhas pequenas e redondas
-        head.add(ball, SKIN, { x: 1.9, y: 9.4, z: d * 5.9, sx: 1.3, sy: 1.8, sz: 0.7, rz: -0.35 });
-        head.add(ball, FACE, { x: -5.6, y: 5.3, z: d * 6.4, sx: 2.7, sy: 2.1, sz: 0.9 });                      // pálpebra saliente
+    const body = new Sculpt();
+    const rnd = () => body._random();
+    body.add(loft(TRUNK.map(([x, top, base, half]) => [x, (top + base) / 2, (top - base) / 2, half]), 14, 2.1),
+        (x, y) => (y > 33 ? mix(FUR, FUR_DARK, (y - 33) / 14) : mix(FUR, FUR_LIGHT, (26 - y) / 16)), { vary: 0.1 });
+    // Pelo grosso: mechas deitadas sobre o corpo, apontando para trás e para baixo, com tons alternados. Só na garupa e na
+    // barriga elas se soltam um pouco do contorno
+    const locks = [];
+    for (let i = 0; i < 260; i++) {
+        const x = -18 + rnd() * 48, a = (rnd() * 2 - 1) * 3, length = 4.5 + rnd() * 3.5, rump = clamp((x - 20) / 10);
+        const at = (along, across, lift) => {
+            const [px, py, pz] = onTrunk(Math.min(32.6, x + along), a + across + Math.sign(a) * along * 0.035);
+            return [px, py + Math.cos(a) * lift, pz + Math.sin(a) * lift];
+        };
+        const root = at(0, 0, 0.1), left = at(length * 0.35, 0.075, 0.25), right = at(length * 0.35, -0.075, 0.25);
+        const tip = at(length, 0, 0.35 + rump * 0.9 + (Math.abs(a) > 2.3 ? 0.7 : 0));
+        locks.push([[...root, ...left, ...tip, ...root, ...tip, ...right], mix(rnd() > 0.5 ? FUR_LIGHT : FUR_DARK, FUR, 0.25 + rnd() * 0.5)]);
+    }
+    locks.forEach(([pos, color]) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        body.add(g, color);
     });
 
-    // Patas curtas: grossas em cima, canela fina e escura, pés com dedos separados. Origem na articulação
-    const paw = (sculpt, y, length) => {
-        sculpt.add(cube, SKIN, { x: -length * 0.18, y, sx: length, sy: 1.8, sz: 4.4 });
-        [-1.5, 0, 1.5].forEach(z => sculpt.add(cube, SKIN, { x: -length * 0.7, y: y - 0.2, z, sx: 1.8, sy: 1.3, sz: 1 }));
+    // Cabeça em bloco: alto do crânio e focinho quase na mesma linha, ponta vertical. Origem na nuca
+    const head = new Sculpt()
+        .add(loft([
+            [5, -0.5, 7.4, 6], [1, 1.2, 7.7, 6.8], [-3, 1.8, 7.1, 6.8], [-7, 2, 6.3, 6.2], [-11, 2, 5.8, 5.7], [-14.2, 1.9, 5.5, 5.4],
+            [-16, 1.7, 4.8, 4.8], [-16.8, 1.7, 3.2, 3.4],
+        ], 14, 2.9), (x, y) => {
+            const nose = clamp((-x - 12.2) / 3) * clamp((y + 2.5) / 3);       // escuro na frente e em cima do focinho
+            const fur = y > 5 ? mix(FUR, FUR_DARK, 0.5) : mix(FUR, FUR_LIGHT, clamp((2 - y) / 9));
+            return fur.lerp(new THREE.Color(FACE), clamp((-x - 5) / 7)).lerp(new THREE.Color(NOSE), nose);
+        }, { vary: 0.07 });
+    [-1, 1].forEach(d => {
+        head.add(ball, SKIN, { x: -16.1, y: 4, z: d * 2.7, sx: 0.8, sy: 1, sz: 0.8 });                     // narinas afastadas
+        head.add(cube, SKIN, { x: -12, y: -1.7, z: d * 5.2, sx: 4.2, sy: 0.4, sz: 0.6, rz: 0.14, ry: -d * 0.08 });         // boca curta
+        // Orelhas pequenas e escuras, bem atrás
+        head.add(ball, LIMB, { x: 3, y: 8.2, z: d * 5.4, sx: 2.3, sy: 2.7, sz: 1.2, rz: -0.3, ry: d * 0.3 });
+        head.add(ball, SKIN, { x: 2.5, y: 8.1, z: d * 6.1, sx: 1.3, sy: 1.7, sz: 0.7, rz: -0.3, ry: d * 0.3 });
+        head.add(ball, FUR_LIGHT, { x: -4.6, y: 4.2, z: d * 6.1, sx: 2.3, sy: 1.5, sz: 0.8 });             // contorno claro do olho
+    });
+    // Pernas: pelo do corpo em cima, canela cinza-escura e pés pequenos com dedos. Origem na articulação
+    const limb = (x, y) => mix(FUR, LIMB, (-y - 1) / 5);
+    const foot = (sculpt, x, length) => {
+        sculpt.add(cube, LIMB, { x: x - length * 0.2, y: -15.1, sx: length, sy: 1.6, sz: 3.8 });
+        [-1.3, 0, 1.3].forEach(z => sculpt.add(cube, SKIN, { x: x - length * 0.74, y: -15.3, z, sx: 1.5, sy: 1.1, sz: 0.9 }));
         return sculpt;
     };
-    const front = paw(new Sculpt()
-        .add(ball, FUR, { x: 0.3, y: 1.5, sx: 5.6, sy: 7, sz: 3.6, vary: 0.08 })
-        .add(new THREE.CylinderGeometry(3.9, 2.9, 8, 8), FUR, { y: -4, vary: 0.08 })
-        .add(new THREE.CylinderGeometry(2.7, 2.1, 6, 7), FACE, { y: -10.2, vary: 0.06 }), -13.4, 5);
-    const back = paw(new Sculpt()
-        .add(ball, FUR, { x: 0.5, y: -0.5, sx: 7.6, sy: 8.4, sz: 4.6, vary: 0.08 })
-        .add(new THREE.CylinderGeometry(3.4, 2.2, 8, 7), FACE, { x: 1.6, y: -8.8, rz: -0.18, vary: 0.06 }), -13.4, 7);
+    const front = foot(new Sculpt()
+        .add(ball, FUR, { y: 2, sx: 5, sy: 7, sz: 3.6, vary: 0.08 })
+        .add(new THREE.CylinderGeometry(3.7, 2.4, 8, 8), limb, { x: -0.3, y: -4, vary: 0.06 })
+        .add(new THREE.CylinderGeometry(2.3, 1.9, 8, 7), LIMB, { x: -0.8, y: -11, vary: 0.06 }), -1, 4.2);
+    const back = foot(new Sculpt()
+        .add(ball, FUR, { x: 0.5, y: 2, sx: 7.6, sy: 8.6, sz: 4.6, vary: 0.08 })
+        .add(new THREE.CylinderGeometry(4.4, 2.5, 8, 8), limb, { x: 1.4, y: -5, rz: 0.12, vary: 0.06 })
+        .add(new THREE.CylinderGeometry(2.4, 1.9, 7, 7), LIMB, { x: 1.7, y: -11.4, rz: -0.1, vary: 0.06 }), 1.2, 5.4);
 
     return {
-        material: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }),
+        material: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, color: new THREE.Color(1.12, 1.1, 1.08) }),
         dark: new THREE.MeshBasicMaterial({ color: 0x120c08, fog: false }),
         shine: new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }),
+        fur: new THREE.MeshLambertMaterial({ color: FUR, fog: false }),
         body: body.build(), head: head.build(), front: front.build(), back: back.build(),
         eye: new THREE.IcosahedronGeometry(1, 2), lid: cube,
     };
@@ -67,7 +99,7 @@ export class Capybara {
     constructor(parts) {
         this.root = new THREE.Group();
         this.turned = new THREE.Group();
-        this.turned.rotation.y = 0.38;      // um pouco virada para a câmera: mostra o rosto
+        this.turned.rotation.y = 0.34;      // um pouco virada para a câmera: mostra o rosto
         this.root.add(this.turned);
         this.torso = new THREE.Group();
         this.head = new THREE.Group();
@@ -78,14 +110,17 @@ export class Capybara {
             return m;
         };
         mesh(parts.body, parts.material, this.torso);
-        mesh(parts.head, parts.material, this.head, 0, 0, 0, 0.94);
+        mesh(parts.head, parts.material, this.head);
+        // Olhos pequenos, com a pálpebra pesada: o ar sonolento é a cara dela
         this.open = [1, -1].flatMap(d => [
-            mesh(parts.eye, parts.dark, this.head, -5.5, 4.7, d * 6.6, 1.35, 1.35, 0.8),
-            mesh(parts.eye, parts.shine, this.head, -6, 5.2, d * 7.3, 0.42),
+            mesh(parts.eye, parts.dark, this.head, -4.6, 4.3, d * 6.6, 1.35, 0.95, 0.6),
+            mesh(parts.eye, parts.shine, this.head, -5, 4.6, d * 7.1, 0.28),
+            mesh(parts.eye, parts.fur, this.head, -4.3, 5.35, d * 6.5, 1.75, 0.55, 0.75),
         ]);
-        this.closed = [1, -1].map(d => mesh(parts.lid, parts.dark, this.head, -5.4, 4.3, d * 7.1, 3, 0.7, 0.8));
-        this.legs = [['front', -12, 14.6, 5.4, 0], ['front', -10, 14.6, -5.4, Math.PI], ['back', 19, 14.6, 6, Math.PI], ['back', 21, 14.6, -6, 0]]
-            .map(([kind, x, y, z, phase]) => Object.assign(mesh(parts[kind], parts.material, this.turned, x, y, z), { phase }));
+        this.open.filter((_, i) => i % 3 === 2).forEach(lid => { lid.rotation.z = -0.22; });      // caída para fora: sono, não braveza
+        this.closed = [1, -1].map(d => mesh(parts.lid, parts.dark, this.head, -4.6, 4.1, d * 7, 2.8, 0.45, 0.5));
+        this.legs = [['front', -9, 5.2, 0], ['front', -7, -5.2, Math.PI], ['back', 20, 6, Math.PI], ['back', 22, -6, 0]]
+            .map(([kind, x, z, phase]) => Object.assign(mesh(parts[kind], parts.material, this.turned, x, 16, z), { kind, home: x, phase }));
         this.torso.add(this.head);
         this.turned.add(this.torso);
     }
@@ -100,14 +135,16 @@ export class Capybara {
         // As patas seguem a distância andada, e não o relógio: não patinam quando ela acelera
         const step = obj.x * 0.17;
         this.legs.forEach(l => {
-            l.visible = !resting;
-            l.rotation.z = Math.sin(step + l.phase) * 0.45;
+            // Pisada, ela se deita como na grama da praça: braços esticados à frente, pernas dobradas sob o corpo, olhos fechados.
+            // Descansa em vez de se machucar
+            const front = l.kind === 'front';
+            l.visible = !resting || front;
+            l.position.set(resting ? l.home - 3 : l.home, resting ? 4.5 : 16, l.position.z);
+            l.rotation.z = resting ? -1.42 : Math.sin(step + l.phase) * 0.4;
         });
-        // Pisada, ela deita e fecha os olhos: descansa em vez de se machucar
-        this.torso.position.y = resting ? -7.5 : Math.abs(Math.sin(step)) * 0.8;
-        this.torso.scale.set(resting ? 1.05 : 1, resting ? 0.82 : 1, resting ? 1.06 : 1);
-        this.head.position.set(resting ? -21.5 : -19, resting ? 22.5 : 30.5, 0);
-        this.head.rotation.z = resting ? 0.02 : 0.1 + Math.sin(step * 2) * 0.03;
+        this.torso.position.y = resting ? -12.5 : Math.abs(Math.sin(step)) * 0.8;
+        this.head.position.set(-17, 36, 0);
+        this.head.rotation.z = resting ? 0.1 : -0.04 + Math.sin(step * 2) * 0.03;
         this.open.forEach(m => { m.visible = !resting; });
         this.closed.forEach(m => { m.visible = resting; });
     }
