@@ -283,24 +283,25 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
 
         // Medidas tiradas da foto de frente: x, altura da base da letra, largura, altura, traço, camada (+ = à frente).
         // foot = base branca: [x, largura embaixo, largura em cima]; sem ela a letra vai até a plataforma
-        const R = C.signRed, W = C.white, G = 0xc3cad2;   // G: letras de trás, um tom abaixo para não se fundirem às da frente
+        // Só branco e vermelho. O branco passa de 1 para sair branco mesmo sob o sol amarelado da cena
+        const R = C.signRed, W = new T.Color(1.12, 1.13, 1.22);
         const letters = [
             { l: 'A', x: 10, y: 30, w: 126, h: 138, t: 27, color: R, layer: 0, foot: [0, 150, 138], accent: 92 },
-            { l: 'G', x: 136, y: 84, w: 74, h: 82, t: 17, color: G, layer: -1, foot: [160, 56, 34] },
+            { l: 'G', x: 136, y: 84, w: 74, h: 82, t: 17, color: W, layer: -1, foot: [160, 56, 34] },
             { l: 'U', x: 209, y: 10, w: 88, h: 116, t: 20, color: W, layer: 1, foot: [212, 84, 80] },
-            { l: 'A', x: 288, y: 14, w: 98, h: 146, t: 25, color: G, layer: -1, foot: [286, 96, 92] },
-            { l: 'S', x: 362, y: 38, w: 78, h: 108, t: 19, color: W, layer: 1, foot: [354, 122, 66] },
+            { l: 'A', x: 288, y: 14, w: 98, h: 146, t: 25, color: W, layer: -1, foot: [286, 96, 92] },
+            { l: 'S', x: 384, y: 38, w: 74, h: 104, t: 18, color: W, layer: 1, foot: [372, 108, 62] },
             { l: 'D', x: 491, y: 44, w: 70, h: 84, t: 17, color: W, layer: 0, foot: [486, 72, 62] },
             { l: 'E', x: 592, y: 44, w: 66, h: 84, t: 17, color: W, layer: 0, foot: [582, 74, 64], tilt: -0.12 },
-            { l: 'L', x: 744, y: 40, w: 84, h: 122, t: 25, color: W, layer: 0, foot: [706, 152, 104] },
-            { l: 'I', x: 790, y: 46, w: 54, h: 98, t: 19, color: W, layer: 1, foot: [792, 56, 48] },
-            { l: 'N', x: 880, y: 54, w: 58, h: 60, t: 14, color: W, layer: 1, foot: [862, 80, 66] },
-            { l: 'D', x: 908, y: 14, w: 84, h: 108, t: 20, color: G, layer: -1, foot: [906, 80, 76] },
-            { l: 'O', x: 976, y: 48, w: 56, h: 74, t: 15, color: W, layer: 1, foot: [986, 84, 52], accent: 36 },
-            { l: 'I', x: 1034, y: 48, w: 30, h: 66, t: 13, color: W, layer: 1 },
-            { l: 'A', x: 1022, y: 34, w: 92, h: 122, t: 23, color: R, layer: -1, foot: [1030, 82, 76] },
+            { l: 'L', x: 722, y: 40, w: 78, h: 122, t: 25, color: W, layer: 0, foot: [690, 138, 98] },
+            { l: 'I', x: 800, y: 46, w: 48, h: 98, t: 19, color: W, layer: 1, foot: [796, 56, 48] },
+            { l: 'N', x: 862, y: 48, w: 58, h: 62, t: 14, color: W, layer: 1, foot: [854, 74, 64] },
+            { l: 'D', x: 927, y: 14, w: 78, h: 108, t: 20, color: W, layer: -1, foot: [925, 78, 74] },
+            { l: 'O', x: 1000, y: 46, w: 54, h: 72, t: 15, color: W, layer: 1, foot: [1000, 88, 58], accent: 34 },
+            { l: 'I', x: 1058, y: 46, w: 28, h: 66, t: 13, color: W, layer: 1 },
+            { l: 'A', x: 1052, y: 34, w: 96, h: 124, t: 23, color: R, layer: -1, foot: [1056, 92, 86] },
         ];
-        const left = cx - 1112 * K / 2;
+        const left = cx - 1150 * K / 2;
         letters.forEach(({ l, x, y, w, h, t, color, layer, foot, accent, tilt = 0 }) => {
             const at = (extra) => ({ x: left + x * K, y: PLATFORM + y * K, z: z + layer * 13 - DEPTH / 2, sx: K, sy: K, rz: tilt, ...extra });
             glyph[l](w, h, t).forEach(sh => city.add(new T.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: false }), color, at()));
@@ -314,20 +315,19 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
                     W, { x: left + fx * K, y: PLATFORM, z: z + layer * 13 - DEPTH / 2 - 3.5, sx: K, sy: K });
             }
         });
-        city.box(cx, 0, z, 1112 * K + 46, PLATFORM, 46, 0xb3aa9c);
+        city.box(cx, 0, z, 1150 * K + 40, PLATFORM, 46, 0xb3aa9c);
 
-        // Marcador de mapa "você está em" entre o D e o E
+        // Pin de mapa entre o D e o E: vermelho liso, com o furo redondo que o identifica de longe
         const px = left + 576 * K, tip = PLATFORM + 62 * K, r = 20.5, head = tip + 33;
         const pin = new T.Shape();
         pin.moveTo(0, -33);
         pin.quadraticCurveTo(-r * 0.75, -r * 0.95, -r * 0.94, -r * 0.34);
         pin.absarc(0, 0, r, Math.PI + 0.35, -0.35, true);
         pin.quadraticCurveTo(r * 0.75, -r * 0.95, 0, -33);
+        const hole = new T.Path();
+        hole.absarc(0, 0, 8, 0, Math.PI * 2, false);
+        pin.holes.push(hole);
         city.add(new T.ExtrudeGeometry(pin, { depth: 6, bevelEnabled: false, curveSegments: 10 }), C.signRed, { x: px, y: head, z: z + 8, rz: -0.06 });
-        const label = new T.Mesh(new T.PlaneGeometry(32, 32), new T.MeshLambertMaterial({ map: pinTexture(T), transparent: true }));
-        label.position.set(px, head, z + 14.4);
-        label.rotation.z = -0.06;
-        scene.add(label);
     }
     // Capela branca de telhado inclinado, à esquerda do letreiro (atrás dele, branco sobre branco some)
     const chapel = new T.Shape();
@@ -652,17 +652,4 @@ function signTexture(T) {
         g.font = 'bold 74px Arial, sans-serif'; g.fillText('BALNEÁRIO MUNICIPAL', w / 2, 70, w - 20);
         g.font = 'bold 34px Arial, sans-serif'; g.fillText('SAUNA  ·  PISCINA  ·  FISIOTERAPIA', w / 2, 118);
     });
-}
-
-function pinTexture(T) {
-    const t = canvasTexture(T, 256, 256, (g) => {
-        g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.lineWidth = 11; g.textAlign = 'center';
-        g.beginPath();
-        g.moveTo(128, 108); g.bezierCurveTo(48, 62, 84, 6, 128, 40); g.bezierCurveTo(172, 6, 208, 62, 128, 108);
-        g.stroke();
-        g.font = 'bold 44px Arial, sans-serif';
-        ['VOCÊ', 'ESTÁ', 'EM'].forEach((line, i) => g.fillText(line, 128, 158 + i * 43));
-    });
-    t.anisotropy = 4;
-    return t;
 }
