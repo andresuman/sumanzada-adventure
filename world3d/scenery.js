@@ -4,6 +4,8 @@
 // Tudo que é parado é fundido em poucas malhas com cor por vértice: são milhares de peças, e desenhar uma por uma
 // seria pesado demais para celular.
 
+import { buildFountain } from './fountain.js';
+
 const SIDEWALK_BACK = -30;    // a calçada vai daqui...
 const SIDEWALK_FRONT = 62;    // ...até aqui (os pés aparecem perto de z = 35); depois só rua, para nada esconder a ação
 const FAR_BACK = -1500;
@@ -105,6 +107,7 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     const cone6 = new T.ConeGeometry(1, 1, 6);
     const cyl8 = new T.CylinderGeometry(1, 1, 1, 8);
     const cyl20 = new T.CylinderGeometry(1, 1, 1, 20);
+    const cone20 = new T.ConeGeometry(1, 1, 20);
     const frond = new T.ConeGeometry(1, 1, 3);
 
     function tree(x, z, h, color = pick(GREENS)) {
@@ -412,7 +415,7 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     for (let i = 0; i < 9; i++) tree(range(1440, 1510), range(-375, -345), range(95, 150));
     for (let x = 900; x < 1480; x += 34) bush(x, -292, range(9, 13), pick(GREENS));
 
-    // ── Centro: prédios, morro do Cristo, carros antigos e ponte (x 1500–2050) ─
+    // ── Centro: praça Adhemar de Barros, com hotéis, fonte e ponte (x 1500–2170) 
     section(4);
     function building(x, z, w, h, d, color, bands, floors) {
         city.box(x, 0, z, w, h, d, color);
@@ -427,41 +430,85 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     // Telhado de quatro águas em telha, comum nos hotéis da praça
     const hip = new T.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4);
     const tiles = (x, y, z, w, h, d) => city.add(hip, C.roofDark, { x, y: y + h / 2, z, sx: w, sy: h, sz: d });
-    building(1580, -470, 112, 118, 60, C.brick, C.beige, 6);
-    building(1700, -520, 104, 138, 60, 0xf2ead9, 0xb98d63, 8);
-    tiles(1700, 142, -520, 118, 20, 74);
-    building(1812, -500, 104, 104, 60, C.white, 0xd9d4c8, 6);
-    building(1890, -430, 150, 60, 50, C.beige, null, 3);
-    tiles(1890, 64, -430, 166, 14, 64);
-    // Torre salmão com faixas brancas e telhado escalonado
-    building(1968, -540, 78, 158, 60, 0xd98a5f, C.white, 10);
-    [-28, 0, 28].forEach(dx => city.box(1968 + dx, 0, -509, 5, 158, 3, C.white));
-    city.box(1956, 160, -540, 44, 16, 44, 0xd98a5f);
-    tiles(1968, 163, -540, 90, 12, 72); tiles(1956, 176, -540, 54, 18, 54);
-    building(2046, -510, 62, 128, 60, C.brickDark, C.beige, 7);
-    tiles(2046, 132, -510, 74, 14, 72);
-    // Hotel redondo
-    city.add(cyl20, C.beige, { x: 1886, y: 125, z: -560, sx: 42, sy: 250, sz: 42 });
-    for (let f = 0; f < 13; f++) city.add(cyl20, f % 2 ? C.brickDark : C.glass, { x: 1886, y: 26 + f * 17, z: -560, sx: 43.4, sy: 8, sz: 43.4 });
-    city.add(cyl20, C.brickDark, { x: 1886, y: 254, z: -560, sx: 47, sy: 9, sz: 47 });
-    city.add(cyl20, C.white, { x: 1886, y: 264, z: -560, sx: 30, sy: 12, sz: 30 });
-
-    function car(x, z, color, ry) {
-        const part = (dx, y, w, h, d, c) => city.box(x + dx * Math.cos(ry), y, z - dx * Math.sin(ry), w, h, d, c, { ry });
-        part(0, 3, 32, 7, 14, color);
-        part(-1, 10, 17, 6, 12.4, C.glass);
-        part(-1, 15.6, 16, 1.6, 12.6, color);
-        [-10, 10].forEach(dx => part(dx, 0, 6.5, 6, 15, 0x1c1c20));
-        part(16, 5, 1.4, 2.4, 11, 0xf7f0c8);
+    // Telhado comprido, com cumeeira
+    function longRoof(x, y, z, w, h, d) {
+        const a = w / 2, b = d / 2, c = a - b, A = [-a, 0, b], B = [a, 0, b], D = [a, 0, -b], E = [-a, 0, -b], F = [-c, h, 0], G = [c, h, 0];
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute([A, B, G, A, G, F, B, D, G, D, E, F, D, F, G, E, A, F].flat(), 3));
+        city.add(g, C.roofDark, { x, y, z });
     }
-    const carColors = [0xc62828, 0x1e88c9, 0x2e9e4a, 0xf0a020, 0x8e1f2f, 0x2a4fa0, 0xe8e4da, 0x33b0a4, 0xd9541e];
-    for (let row = 0; row < 3; row++) {
-        for (let i = 0; i < 9 - row; i++) {
-            car(1510 + row * 22 + i * 43 + range(-4, 4), -258 - row * 34, carColors[(i * 2 + row * 3) % carColors.length], range(-0.3, 0.1) + (row % 2 ? Math.PI : 0));
+
+    // Da esquerda para a direita, na ordem da vista real da praça. Prédio creme de telhado vermelho
+    building(1610, -520, 112, 140, 60, 0xf4ecd8, 0xa9835f, 10);
+    longRoof(1610, 145, -520, 124, 20, 74);
+    building(1712, -560, 54, 74, 40, C.white, 0xd9d4c8, 5);
+
+    // Hotel bege de telhado reto, com uma sacada escura por janela
+    const hotelX = 1801, hotelZ = -470, FLOORS = 7, COLS = 7;
+    city.box(hotelX, 0, hotelZ, 118, 108, 60, 0xe3c596);
+    city.box(hotelX, 108, hotelZ, 121, 3, 63, 0xcdae80);
+    for (let f = 0; f < FLOORS; f++) {
+        for (let c = 0; c < COLS; c++) {
+            const x = hotelX + (c - (COLS - 1) / 2) * 16.2, y = 12 + f * 13.4;
+            city.box(x, y, hotelZ + 30, 6.5, 8.5, 1.4, C.glass);
+            city.box(x, y - 1, hotelZ + 32.5, 10.5, 4, 5, 0x6d4630);
         }
     }
-    for (let i = 0; i < 16; i++) tree(range(1480, 2080), range(-405, -372), range(50, 88));
-    [1905, 1950, 2090].forEach(x => palm(x, -262, 92));
+
+    // Hotel Panorama: torre redonda branca com anéis de sacada, coroa larga de tijolo e tambor branco em cima
+    const ring = (y, radius, h, color) => city.add(cyl20, color, { x: 1886, y: y + h / 2, z: -560, sx: radius, sy: h, sz: radius });
+    const TOWER_WHITE = new T.Color(1.06, 1.05, 1.02);
+    ring(0, 41, 234, 0x8c93a0);
+    for (let f = 0; f < 15; f++) ring(20 + f * 14.4, 43.6, 9.4, TOWER_WHITE);
+    ring(232, 47, 5, C.brickDark);
+    ring(237, 50, 6, C.brick);
+    ring(243, 47.5, 7, C.glass);
+    ring(250, 50.5, 7, C.brickDark);
+    ring(257, 31, 13, TOWER_WHITE);
+    ring(262, 31.5, 3.5, 0x8c93a0);
+    ring(270, 33, 2, C.brickDark);
+    city.add(cone20, C.brick, { x: 1886, y: 276, z: -560, sx: 32, sy: 8, sz: 32 });
+
+    // Torre creme e vermelha: coluna de sacadas no meio e telhado escalonado
+    const redX = 1972, redZ = -540, RED = 0xb8402c;
+    city.box(redX, 0, redZ, 80, 160, 60, 0xf0dcc0);
+    [-37, 37].forEach(dx => city.box(redX + dx, 0, redZ + 30, 8, 160, 4, RED));
+    city.box(redX, 0, redZ + 30, 30, 160, 2, RED);
+    for (let f = 0; f < 11; f++) {
+        const y = 14 + f * 13;
+        [-23, 23].forEach(dx => city.box(redX + dx, y, redZ + 30, 12, 7, 1.6, C.glass));
+        city.box(redX, y + 3, redZ + 31, 22, 6, 1.6, C.glass);
+        city.box(redX, y - 2, redZ + 34, 34, 5, 8, 0xd65a40);
+    }
+    city.box(redX, 160, redZ, 85, 5, 65, RED);
+    city.box(redX - 12, 165, redZ, 44, 12, 44, 0xf0dcc0);
+    tiles(redX - 12, 176, redZ, 58, 20, 58);
+
+    // Casarão branco comprido: arcos embaixo, janelas em cima, canto redondo e telhado de telha
+    const houseX = 2092, houseZ = -420, HOUSE_W = 176, houseFront = houseZ + 24;
+    city.box(houseX, 0, houseZ, HOUSE_W, 50, 48, C.white);
+    city.box(houseX, 24, houseFront, HOUSE_W, 2, 2.4, 0xd9d4c8);
+    for (let i = 0; i < 12; i++) {
+        const x = houseX + 6 + (i - 5.5) * 13.2;
+        city.box(x, 32, houseFront, 5.4, 9, 1.4, 0x7a4632);
+        city.box(x, 0, houseFront, 7.6, 13, 1.4, C.glass);
+        city.add(cyl8, C.glass, { x, y: 13, z: houseFront, sx: 3.8, sy: 1.4, sz: 3.8, rx: Math.PI / 2 });
+    }
+    longRoof(houseX, 50, houseZ, HOUSE_W + 10, 15, 60);
+    city.add(cyl20, C.white, { x: houseX - HOUSE_W / 2, y: 27, z: houseFront - 6, sx: 14, sy: 54, sz: 14 });
+    city.add(cone20, C.roofDark, { x: houseX - HOUSE_W / 2, y: 59, z: houseFront - 6, sx: 17, sy: 11, sz: 17 });
+
+    // Árvores ao pé dos prédios; mais baixas diante do casarão, para não esconder os arcos
+    for (let i = 0; i < 15; i++) tree(range(1490, 1965), range(-405, -372), range(46, 78));
+    [2030, 2088, 2150].forEach(x => bush(x, -378, 9, pick(GREENS)));
+    // Gramado da praça: canteiros floridos e arvorezinhas
+    const flower = new T.IcosahedronGeometry(1, 0);
+    [[1560, -285, 30], [1668, -262, 34], [1800, -290, 36]].forEach(([x, z, r], i) => {
+        city.add(cyl20, 0xe4e2da, { x, y: 0.8, z, sx: r, sy: 1.8, sz: r * 0.5 });
+        for (let k = 0; k < 9; k++) city.add(flower, k % 2 ? 0x4b9c3c : [0xd8485a, 0xf0b429, C.purple][i], { x: x + (k - 4) * r * 0.2, y: 3, z: z + (k % 2) * 6 - 3, sx: 5.4, sy: 4.4, sz: 5, ry: k });
+    });
+    [[1612, -320], [1735, -325], [1856, -310]].forEach(([x, z]) => tree(x, z, range(46, 56)));
+    [1905, 1950, 2196].forEach(x => palm(x, -262, 92));
 
     // Ilhota com palmeira no meio do lago e as tendas brancas da praça
     city.add(cyl20, 0xe4e2da, { x: 1500, y: -3, z: -140, sx: 26, sy: 8, sz: 15 });
@@ -503,7 +550,7 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     // ── Praça e Balneário Municipal (x 2200–2972) ─────────────────────────────
     section(5);
     for (let i = 0; i < 8; i++) tree(range(2250, 2285), range(-235, -90), range(90, 145));
-    for (let i = 0; i < 12; i++) tree(range(2110, 2330), range(-340, -255), range(105, 195));
+    for (let i = 0; i < 12; i++) tree(range(2215, 2350), range(-340, -255), range(105, 195));     // começa depois do casarão da praça
     balneario(2600, -275);
     function balneario(cx, z) {
         const W = 540, D = 130, left = cx - W / 2, front = z + D / 2, back = z - D / 2, BAYS = 11;
@@ -675,6 +722,8 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     );
     water.position.y = WATER_Y;
     scene.add(water);
+    const fountain = buildFountain(T, WATER_Y);
+    scene.add(fountain.root);
 
     section(7);
     const clouds = new T.Group();
@@ -695,6 +744,7 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
         update(seconds) {
             ripples.offset.set(seconds * 0.012, seconds * 0.02);
             clouds.position.x = (seconds * 4) % 370;
+            fountain.update(seconds);
         },
     };
 }

@@ -43,6 +43,7 @@ Three.js, com personagens e capivaras nos mesmos sprites.
   480×270: **não inclinar nem girar a câmera**, senão textos, HUD e colisões deixam de bater com a imagem.
 - `scenery.js`: cenário por código nas mesmas posições (x) da pintura 2D. Peças paradas entram pelo `Builder`, que funde tudo
   em poucas malhas. Nada na frente de z = 0, para não esconder capivara ou item.
+- `fountain.js`: fonte dançante do lago da praça. Cada figura da dança é uma função em `FIGURES`; só paisagem, sempre atrás da ação.
 - Estilo do cenário: formas simples e cores chapadas. **Sem textos ou detalhes miúdos** que destoem (única exceção: o nome na fachada do Balneário);
   pontos da cidade são referência reconhecível, não protagonistas.
 - **Modelos:** `models.js` troca a imagem por um modelo 3D conforme a chave da textura. Itens são esculpidos em `items.js` (um por

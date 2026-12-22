@@ -81,6 +81,7 @@ sumanzada-adventure/
 │   ├── bottle.js            # A garrafa de água, objetivo da fase
 │   ├── sculpt.js            # Ferramentas para esculpir modelos low-poly
 │   ├── Interface3D.js       # Textos, cards e botões nítidos do visual 3D, acima do Phaser
+│   ├── fountain.js          # Fonte dançante do lago da praça
 │   └── scenery.js           # Cenário low-poly de Águas de Lindóia, por código
 ├── scenes/
 │   ├── BootScene.js             # Carrega imagens e cria as animações
