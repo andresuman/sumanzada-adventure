@@ -143,6 +143,25 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
         city.add(blob, color, { x: x + r * 0.8, y: r * 0.4, z: z + 3, sx: r * 0.65, sy: r * 0.6, sz: r * 0.65, ry: rnd() * 6 });
     }
 
+    // Curva de rua pelos pontos [x, z]
+    const street = (points) => new T.CatmullRomCurve3(points.map(([x, z]) => new T.Vector3(x, 0, z)));
+    // Faixa que acompanha uma rua; `side` desloca do eixo, e a largura vai de w0 a w1 no fim do trecho [from, to]
+    function streetStrip(route, from, to, side, w0, w1, y, color) {
+        const N = Math.ceil((to - from) * 60), pos = [];
+        const edge = (n) => {
+            const t = from + (to - from) * n / N, c = route.getPointAt(t), d = route.getTangentAt(t);
+            const half = (w0 + (w1 - w0) * n / N) / 2, nx = -d.z, nz = d.x;     // normal para a direita de quem vai
+            return [side - half, side + half].map(o => [c.x + nx * o, y, c.z + nz * o]);
+        };
+        for (let n = 0; n < N; n++) {
+            const [l0, r0] = edge(n), [l1, r1] = edge(n + 1);
+            pos.push(...l0, ...r0, ...r1, ...l0, ...r1, ...l1);
+        }
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+        land.add(g, color);
+    }
+
     // ── Chão ──────────────────────────────────────────────────────────────────
     // O lago é um buraco no gramado: a água fica um pouco abaixo e a cidade refletida, embaixo dela
     const lakeShape = lakeOutline(T);
@@ -284,25 +303,10 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
 
         // Rua que atravessa o portal e segue em curva até sumir atrás das árvores da direita: em linha reta ela
         // teria que acabar em algum ponto do gramado, à vista
-        const route = new T.CatmullRomCurve3([
+        const route = street([
             [cx, -28], [cx, -170], [cx + 4, -320], [cx + 30, -470], [cx + 95, -600], [cx + 220, -690], [cx + 400, -735], [cx + 620, -752], [cx + 860, -756],
-        ].map(([x, rz]) => new T.Vector3(x, 0, rz)));
-        // Faixa que acompanha a rua; `side` desloca do eixo, e a largura vai de w0 a w1 no fim do trecho [from, to]
-        const strip = (from, to, side, w0, w1, y, color) => {
-            const N = Math.ceil((to - from) * 60), pos = [];
-            const edge = (n) => {
-                const t = from + (to - from) * n / N, c = route.getPointAt(t), d = route.getTangentAt(t);
-                const half = (w0 + (w1 - w0) * n / N) / 2, nx = -d.z, nz = d.x;     // normal para a direita de quem vai
-                return [side - half, side + half].map(o => [c.x + nx * o, y, c.z + nz * o]);
-            };
-            for (let n = 0; n < N; n++) {
-                const [l0, r0] = edge(n), [l1, r1] = edge(n + 1);
-                pos.push(...l0, ...r0, ...r1, ...l0, ...r1, ...l1);
-            }
-            const g = new T.BufferGeometry();
-            g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-            land.add(g, color);
-        };
+        ]);
+        const strip = (...args) => streetStrip(route, ...args);
         strip(0, 1, 0, 166, 96, 0.5, C.asphalt);
         [-1, 1].forEach(d => strip(0.06, 1, d * 5, 2.4, 2, 0.8, 0xe9b93a));
         strip(0.09, 0.26, 0, 7, 1, 1, C.grass);
@@ -438,6 +442,15 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
         city.add(g, C.roofDark, { x, y, z });
     }
 
+    // Rua entre a praça e os hotéis, continuação da que atravessa o portal: sai de trás do bosque e some atrás do Balneário.
+    // Do outro lado dela é tudo calçada: prédio nenhum pisa na grama
+    const avenue = street([[1110, -756], [1300, -650], [1430, -510], [1530, -395], [1630, -352], [1800, -350], [2000, -350], [2190, -354], [2285, -420], [2335, -560], [2350, -760]]);
+    const PAVING = 0xcfc8ba;
+    land.box(1880, 0, -540, 680, 0.4, 320, PAVING);
+    streetStrip(avenue, 0, 1, 0, 100, 100, 0.8, PAVING);
+    streetStrip(avenue, 0, 1, 0, 78, 78, 1.2, C.asphalt);
+    streetStrip(avenue, 0, 1, 0, 3.5, 3.5, 1.6, 0xe9b93a);
+
     // Da esquerda para a direita, na ordem da vista real da praça. Prédio creme de telhado vermelho
     building(1610, -520, 112, 140, 60, 0xf4ecd8, 0xa9835f, 10);
     longRoof(1610, 145, -520, 124, 20, 74);
@@ -499,25 +512,21 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     city.add(cone20, C.roofDark, { x: houseX - HOUSE_W / 2, y: 59, z: houseFront - 6, sx: 17, sy: 11, sz: 17 });
 
     // Árvores ao pé dos prédios; mais baixas diante do casarão, para não esconder os arcos
-    for (let i = 0; i < 15; i++) tree(range(1490, 1965), range(-405, -372), range(46, 78));
-    [2030, 2088, 2150].forEach(x => bush(x, -378, 9, pick(GREENS)));
+    for (let i = 0; i < 15; i++) tree(range(1560, 1950), range(-425, -404), range(46, 78));
+    [2030, 2088, 2150].forEach(x => bush(x, -391, 8, pick(GREENS)));
     // Gramado da praça: canteiros floridos e arvorezinhas
     const flower = new T.IcosahedronGeometry(1, 0);
     [[1560, -285, 30], [1668, -262, 34], [1800, -290, 36]].forEach(([x, z, r], i) => {
         city.add(cyl20, 0xe4e2da, { x, y: 0.8, z, sx: r, sy: 1.8, sz: r * 0.5 });
         for (let k = 0; k < 9; k++) city.add(flower, k % 2 ? 0x4b9c3c : [0xd8485a, 0xf0b429, C.purple][i], { x: x + (k - 4) * r * 0.2, y: 3, z: z + (k % 2) * 6 - 3, sx: 5.4, sy: 4.4, sz: 5, ry: k });
     });
-    [[1612, -320], [1735, -325], [1856, -310]].forEach(([x, z]) => tree(x, z, range(46, 56)));
+    [[1612, -286], [1735, -282], [1856, -284]].forEach(([x, z]) => tree(x, z, range(46, 56)));
     [1905, 1950, 2196].forEach(x => palm(x, -262, 92));
 
-    // Ilhota com palmeira no meio do lago e as tendas brancas da praça
+    // Ilhota com palmeira no meio do lago
     city.add(cyl20, 0xe4e2da, { x: 1500, y: -3, z: -140, sx: 26, sy: 8, sz: 15 });
     city.add(cyl20, C.grass, { x: 1500, y: 1.5, z: -140, sx: 24, sy: 2, sz: 13 });
     palm(1500, -140, 62); palm(1491, -144, 44); palm(1510, -138, 40);
-    [[1925, -290], [1966, -296]].forEach(([x, z]) => {
-        [-15, 15].forEach(dx => city.box(x + dx, 0, z + 14, 1.5, 20, 1.5, C.metal));
-        city.add(hip, C.white, { x, y: 31, z, sx: 40, sy: 24, sz: 34 });
-    });
 
     // Passeio na língua de terra, com sebes e palmeiras, e a ponte que o liga ao outro lado, no meio do lago
     land.box(1770, 0, -142, 250, 1, 13, C.path);
