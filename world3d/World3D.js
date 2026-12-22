@@ -6,6 +6,7 @@
 import * as THREE from '../vendor/three-0.185.0/three.module.min.js';
 import { buildScenery } from './scenery.js';
 import { Interface3D } from './Interface3D.js';
+import { Models } from './models.js';
 
 // Constantes globais dos scripts clássicos (GameScene.js e game.js)
 /* global GROUND_Y, GAME_WIDTH, GAME_HEIGHT */
@@ -34,7 +35,8 @@ export class World3D {
         this._setProjection();
 
         this.textures = new Map();   // chave da textura no Phaser → THREE.Texture
-        this.panels   = new Map();   // objeto do Phaser → painel 3D
+        this.panels   = new Map();   // objeto do Phaser → painel (imagem) ou modelo 3D
+        this.models   = new Models((key) => this._texture(key), (key) => this.host.textures.get(key).getSourceImage());
         this.host = null;            // cena do Phaser que está usando o mundo
         this.stroll = 0;             // relógio do passeio da câmera nos menus (s)
         this.frames = 0;             // quadros desenhados (lido pelos testes)
@@ -195,26 +197,28 @@ export class World3D {
     }
 
     _addPanel(obj, order) {
+        const model = this.models.create(obj.texture.key);
         // Sem teste de profundidade: nada do cenário fica na frente da ação, e com ele a calçada esconderia os pés
         // (como no 2D, os sprites passam alguns px abaixo da linha do chão)
-        const mesh = new THREE.Mesh(this.panelGeometry, new THREE.MeshBasicMaterial({
+        const mesh = model ? model.root : new THREE.Mesh(this.panelGeometry, new THREE.MeshBasicMaterial({
             transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, fog: false, depthTest: false, depthWrite: false,
         }));
+        // Modelos são opacos e desenhados antes; a imagem do personagem fica sempre por cima deles
         mesh.renderOrder = 10 + order;
         const shadow = new THREE.Mesh(this.shadowGeometry, new THREE.MeshBasicMaterial({
             color: 0x101418, transparent: true, depthWrite: false, fog: false,
         }));
         shadow.renderOrder = 5;
         this.scenery.scene.add(mesh, shadow);
-        const panel = { mesh, shadow };
+        const panel = { mesh, shadow, model };
         this.panels.set(obj, panel);
         return panel;
     }
 
     _removePanel(obj) {
-        const { mesh, shadow } = this.panels.get(obj);
+        const { mesh, shadow, model } = this.panels.get(obj);
         this.scenery.scene.remove(mesh, shadow);
-        mesh.material.dispose();
+        if (!model) mesh.material.dispose();      // os dos modelos são compartilhados
         shadow.material.dispose();
         this.panels.delete(obj);
     }
@@ -222,7 +226,8 @@ export class World3D {
     _sync(time, delta) {
         this.panels.forEach((_, o) => { if (!o.active) this._removePanel(o); });
         this.stroll += delta / 1000;
-        this.view.sync(time / 1000);
+        this.seconds = time / 1000;
+        this.view.sync(this.seconds);
         this.scenery.update(time / 1000);
     }
 
@@ -236,13 +241,17 @@ export class World3D {
         const w = obj.displayWidth, h = obj.displayHeight;
         const y = GROUND_Y - obj.y;
 
-        const map = this._texture(obj.texture.key);
-        if (mesh.material.map !== map) { mesh.material.map = map; mesh.material.needsUpdate = true; }
-        mesh.material.opacity = obj.alpha;
-        // Ao piscar após dano a opacidade cai abaixo do corte: ele acompanha para o personagem não sumir
-        mesh.material.alphaTest = 0.35 * obj.alpha;
-        mesh.position.set(obj.x, y, 0);
-        mesh.scale.set(obj.flipX ? -w : w, h, 1);
+        if (panel.model) {
+            panel.model.update(obj, y, this.seconds);
+        } else {
+            const map = this._texture(obj.texture.key);
+            if (mesh.material.map !== map) { mesh.material.map = map; mesh.material.needsUpdate = true; }
+            mesh.material.opacity = obj.alpha;
+            // Ao piscar após dano a opacidade cai abaixo do corte: ele acompanha para o personagem não sumir
+            mesh.material.alphaTest = 0.35 * obj.alpha;
+            mesh.position.set(obj.x, y, 0);
+            mesh.scale.set(obj.flipX ? -w : w, h, 1);
+        }
 
         // Sombra encolhe e clareia com a altura: ajuda a ler o pulo e onde o item está
         const near = Math.max(0.35, 1 - Math.max(0, y - h / 2 + sink) / 220);

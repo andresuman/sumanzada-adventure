@@ -74,6 +74,7 @@ sumanzada-adventure/
 ├── view3d.js                # Escolha do visual 2D/3D e carga do 3D sob demanda
 ├── world3d/
 │   ├── World3D.js           # Desenha o mundo em 3D atrás do Phaser, copiando o estado do jogo
+│   ├── models.js            # Itens, garrafa e capivara em 3D (gerados das imagens ou por código)
 │   ├── Interface3D.js       # Textos, cards e botões nítidos do visual 3D, acima do Phaser
 │   └── scenery.js           # Cenário low-poly de Águas de Lindóia, por código
 ├── scenes/
