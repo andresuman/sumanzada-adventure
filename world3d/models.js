@@ -1,10 +1,11 @@
-// Modelos 3D dos itens (esculpidos por código em items.js) e da garrafa (nasce da própria imagem).
+// Escolhe o modelo 3D dos itens (items.js) e da garrafa (bottle.js), feitos por código.
 // Capivaras e personagens contracenam e continuam em imagem: é o desenho do rosto e da roupa que faz a família se reconhecer.
 //
 // Cada modelo é criado por objeto do Phaser e devolve { root, update(obj, y, seconds) }: y é a altura do centro do
 // sprite acima do chão. Geometrias e materiais são compartilhados entre objetos iguais.
 import * as THREE from '../vendor/three-0.185.0/three.module.min.js';
 import { SCULPTED_ITEMS, COIN_ITEMS } from './items.js';
+import { Bottle, bottleParts } from './bottle.js';
 
 // Escala dos sprites de item no Collectibles.js: os modelos esculpidos são feitos em px do jogo para ela
 const ITEM_SCALE = 0.25;
@@ -19,7 +20,7 @@ export class Models {
     // Modelo para a textura que o objeto usa, ou null se ele deve continuar como imagem
     create(key) {
         if (key.startsWith('item_')) return this._item(key);
-        if (key === 'bottle2') return this._bottle(key);
+        if (key === 'bottle2') return new Bottle(this._once(key, bottleParts));
         return null;
     }
 
@@ -59,27 +60,6 @@ export class Models {
                 new THREE.MeshBasicMaterial({ map: this.textureOf(key), alphaTest: 0.5, side: THREE.DoubleSide, fog: false }),
                 new THREE.MeshLambertMaterial({ color: coin || rim, side: THREE.DoubleSide, fog: false }),
             ],
-        };
-    }
-
-    // ── Garrafa: o contorno da imagem vira um sólido de revolução ─────────────
-    _bottle(key) {
-        const { geometry, material, height } = this._once(key, () => {
-            const image = this.imageOf(key);
-            return {
-                geometry: revolveImage(image),
-                height: image.height,
-                material: new THREE.MeshLambertMaterial({ map: this.textureOf(key), fog: false, color: new THREE.Color(1.15, 1.15, 1.15) }),
-            };
-        });
-        const root = new THREE.Mesh(geometry, material);
-        return {
-            root,
-            update(obj) {
-                const s = obj.displayHeight / height;
-                root.scale.setScalar(s);
-                root.position.set(obj.x, obj.displayHeight / 2, 0);     // apoiada na calçada, sem afundar como no 2D
-            },
         };
     }
 }
@@ -145,25 +125,6 @@ function dominantColor(data) {
     }
     const best = [...bins.values()].reduce((a, b) => (b.weight > a.weight ? b : a), { weight: 1, sum: [200, 200, 200] });
     return new THREE.Color().setRGB(...best.sum.map(v => v / best.weight / 255), THREE.SRGBColorSpace);
-}
-
-function revolveImage(image) {
-    const w = image.width, h = image.height, { solid } = alphaReader(image);
-    const profile = [];
-    for (let y = 0; y <= h; y += 4) {
-        let half = 0;
-        const row = Math.min(h - 1, y);
-        for (let x = 0; x < w; x++) if (solid(x, row)) half = Math.max(half, Math.abs(x + 0.5 - w / 2));
-        profile.push(new THREE.Vector2(half, h / 2 - y));
-    }
-    profile.push(new THREE.Vector2(0, -h / 2));
-    profile.unshift(new THREE.Vector2(0, h / 2));
-    const g = new THREE.LatheGeometry(profile.reverse(), 28);
-    // Projeta a imagem de frente: o rótulo fica no lugar em vez de dar a volta na garrafa.
-    // 0.88 deixa de fora o contorno preto do desenho, que viraria uma faixa na lateral
-    const p = g.attributes.position, uv = g.attributes.uv;
-    for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) * 0.88 / w, 0.5 + p.getY(i) / h);
-    return g;
 }
 
 function toGeometry(pos, uv) {

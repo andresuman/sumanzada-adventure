@@ -8,6 +8,10 @@
 
 const FONT = 'Fredoka';
 const FONT_URL = new URL('../vendor/fredoka/fredoka-latin.woff2', import.meta.url);
+// Resolve quando a fonte chega. Sem ela (falha de rede), vale a do sistema
+export const fontReady = new FontFace(FONT, `url(${FONT_URL})`, { weight: '300 700' }).load()
+    .then(face => { document.fonts.add(face); })
+    .catch(() => {});
 const WEIGHT = 600;
 const INK = '#0b1a33';             // contorno: azul bem escuro em vez do preto do pixel art
 const SYMBOLS = '▶►◄←▲★';          // desenhados como formas: a fonte não os tem e alguns celulares trocam por emoji
@@ -26,10 +30,7 @@ export class Interface3D {
         document.body.appendChild(this.canvas);
         this.widths = new Map();       // medidas de texto já feitas (medir a cada quadro é caro)
 
-        // Sem a fonte (falha de rede), vale a do sistema
-        new FontFace(FONT, `url(${FONT_URL})`, { weight: '300 700' }).load()
-            .then(face => { document.fonts.add(face); this.widths.clear(); })
-            .catch(() => {});
+        fontReady.then(() => this.widths.clear());
     }
 
     show(game) {

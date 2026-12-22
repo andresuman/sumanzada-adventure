@@ -48,7 +48,7 @@ Three.js, com personagens e capivaras nos mesmos sprites.
 - **Modelos:** `models.js` troca a imagem por um modelo 3D conforme a chave da textura. Itens são esculpidos em `items.js` (um por
   `item_*`, com a frente em +z; o balanço nunca mostra as costas), com as ferramentas de `sculpt.js`
   (`Sculpt` junta peças coloridas, `loft` faz corpos contínuos). **Item novo sem modelo** usa a própria imagem com espessura até ser
-  esculpido. Rosto de gente não se esculpe (perde a semelhança): fica como o desenho com espessura de moeda (`COIN_ITEMS`). A garrafa é um sólido de revolução da imagem. **Capivaras e personagens são sempre desenho**, de
+  esculpido. Rosto de gente não se esculpe (perde a semelhança): fica como o desenho com espessura de moeda (`COIN_ITEMS`). A garrafa (`bottle.js`) é transparente, com rótulo próprio escrito "Lindóia". **Capivaras e personagens são sempre desenho**, de
   propósito: contracenam o tempo todo, e é o desenho que os torna reconhecíveis (uma capivara modelada foi tentada e descartada).
 - **Interface:** `Interface3D.js` redesenha textos, cards, corações e botões na resolução do aparelho, com a fonte Fredoka, em um
   canvas acima; o do Phaser fica com opacidade 0, mas ainda recebe toque. Texto novo aparece sozinho. `Graphics` do Phaser não
