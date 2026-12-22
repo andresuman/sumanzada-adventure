@@ -351,7 +351,7 @@ def build_parser():
     ap.add_argument('--head-target', type=float, help='altura desejada topo do cabelo→pescoço, em px do canvas (ex.: 130)')
     ap.add_argument('--legs-target', type=float, help='altura desejada barra da saia→pés, em px do canvas (ex.: 72)')
     ap.add_argument('--landmarks', help='JSON com {"idle"|"1".."N": {"eye_y","neck_y","hem_y"}} para sobrepor a detecção automática')
-    ap.add_argument('--no-clean-gaps', dest='clean_gaps', action='store_false', help='não limpa vãos opacos entre braço e corpo')
+    ap.add_argument('--no-clean-gaps', dest='clean_gaps', action='store_false', help='não limpa vãos opacos entre braço e corpo (use com roupa branca ou com letras, que seriam apagadas)')
     ap.add_argument('--out', default='assets')
     ap.add_argument('--preview', help='grava uma folha de conferência sobre fundo verde')
     return ap
