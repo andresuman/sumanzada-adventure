@@ -5,7 +5,7 @@ Referência rápida para sessões futuras. Projeto pessoal e pequeno: **não adi
 
 ## Visão geral
 
-Jogo 2D de plataforma em **Phaser 3.60** (HTML/JS puro, sem build). O jogador escolhe um personagem, corre por
+Jogo de plataforma em **Phaser 3.60** (HTML/JS puro, sem build), com visual 3D (padrão) ou 2D. O jogador escolhe um personagem, corre por
 Águas de Lindóia, desvia de capivaras, junta os itens do personagem e chega à garrafa de água em 60 s.
 Uma única fase. Deploy: GitHub Pages (`https://andresuman.github.io/sumanzada-adventure/`).
 
@@ -103,9 +103,16 @@ reduzida de propósito; ao mudar escala, recalcular e testar com `debug: true`.
 ## Áudio
 
 Dois `AudioContext` **nunca misturados**: `window.SFX_AUDIO_CONTEXT` (`AudioUnlock.js`; SFX da `GameScene` via
-`this._sfx(fn)` e `_tone(ac, opts)`) e `MusicManager._ac` (música). A música começa desligada. O tema é original
-(valsa em Fá maior, 80 BPM), registrado como `'game-theme'` em `audio/GameTheme.js`. O volume cai com
+`this._sfx(fn)` e `_tone(ac, opts)`) e `MusicManager._ac` (música). Nos SFX, o volume cai com
 `exponentialRampToValueAtTime` até `0.001` (nunca 0: gera clique).
+
+- **Música:** "Tardes em Lindóia" (Zequinha de Abreu, domínio público), em `audio/GameTheme.js`: introdução + partes A e B, a 152 BPM.
+  Melodia e baixo vêm da partitura original (**não alterar de ouvido**); bateria, cavaquinho e cordas estão em `addBand`. A notação está
+  no topo do arquivo; compasso que não soma 6 colcheias dá erro ao carregar. Em Fá maior, o tom dos SFX.
+- `window.GameMusic` (`play`, `toggle`, `on`): **ligada por padrão**, com a escolha em `localStorage 'sumanzada-music'`.
+- O navegador só libera som depois de um gesto: a música é agendada na tela inicial com o relógio parado e começa no primeiro toque
+  (`_wake`). Fora da tela ela pausa. As notas são agendadas só 1,5 s à frente, para não pesar no celular.
+- É o mesmo motor e o mesmo arranjo da fase 2 do `marie-adventure`. São cópias: mudança em um precisa ser levada para o outro à mão.
 
 ## Armadilhas já corrigidas (não reverter)
 
@@ -113,17 +120,18 @@ Dois `AudioContext` **nunca misturados**: `window.SFX_AUDIO_CONTEXT` (`AudioUnlo
 2. `localStorage` pode lançar (Safari privado): `HighScore` usa `try/catch` e memória; valor corrompido vira 0.
 3. A altura da garrafa vem de `displayHeight` (não um número fixo).
 4. Não duplicar a lista de personagens: só `Characters.js`.
-5. `MusicManager`: `_scheduled` é filtrado em `_scheduleLoop()` (vazamento) e `stop()` usa `n.stop(now)`.
+5. `MusicManager`: `_sources` é filtrado em `_schedule()` (vazamento). Ao somar osciladores de mesma altura, um deve ser bem mais
+   fraco: com forças iguais eles se anulam e a nota longa treme.
 
 ## Testes
 
 ```bash
 cd tests && npm install && npx playwright install chromium
-npm test        # abre o jogo no Chromium: todos os personagens, coleta, vitória, game over e visual 3D (~1 min)
+npm test        # abre o jogo no Chromium: todos os personagens, coleta, vitória, game over, música e visual 3D (~1 min)
 ```
 
 Falha em qualquer erro de página, `console.error` ou arquivo 404 (o que mais quebra ao subir uma imagem ou trocar um
-nome). O GitHub Actions roda isso a cada push e PR. Música e botões de toque são conferidos à mão.
+nome). O GitHub Actions roda isso a cada push e PR. O som em si e os botões de toque são conferidos à mão.
 
 ## Ferramenta de sprites (opcional)
 

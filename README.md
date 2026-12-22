@@ -1,6 +1,6 @@
 # Sumanzada Adventure
 
-Jogo 2D de plataforma em **Phaser 3** (HTML/JS puro), feito para a família. Roda direto no navegador, no
+Jogo de plataforma em **Phaser 3** (HTML/JS puro), com visual 3D ou 2D, feito para a família. Roda direto no navegador, no
 computador ou no celular, sem instalação e sem etapa de build.
 
 Escolha um personagem, corra pelas ruas de Águas de Lindóia, pule por cima das capivaras, junte os itens do
@@ -29,7 +29,8 @@ seu personagem e chegue até a garrafa de água antes que o tempo acabe.
 - Você tem **5 vidas**. O jogo acaba ao perdê-las todas ou quando o tempo se esgota; nos últimos 10 segundos o
   cronômetro fica vermelho e faz um bip por segundo.
 - O **recorde** é salvo no navegador (e vale só na sessão se o navegador bloquear o armazenamento).
-- A música começa desligada: ligue pelo botão **MÚSICA** na tela inicial.
+- **Música:** *Tardes em Lindóia*, de Zequinha de Abreu, em arranjo animado. Vem ligada e começa no primeiro toque; o botão
+  **MÚSICA** na tela inicial desliga, e a escolha fica guardada.
 - **Visual:** o jogo abre em 3D, com a cidade em três dimensões em todas as telas. Toque em **VISUAL: 3D** na tela inicial para
   voltar ao 2D em pixel art; as regras são as mesmas e a escolha fica guardada. Aparelhos sem suporte abrem direto em 2D.
 
@@ -68,7 +69,7 @@ faça recarga forçada (`Ctrl+F5` / `Cmd+Shift+R`).
 ```
 sumanzada-adventure/
 ├── index.html               # Ponto de entrada
-├── game.js                  # Configuração do Phaser (480×270) e GAME_SETTINGS
+├── game.js                  # Configuração do Phaser (480×270)
 ├── Characters.js            # Lista única dos personagens (nome, item) e nomes das texturas
 ├── Collectibles.js          # Catálogo dos itens coletáveis e layout deles na fase
 ├── HighScore.js             # Recorde em localStorage (com proteção contra falha do armazenamento)
@@ -94,8 +95,8 @@ sumanzada-adventure/
 │   └── GameOverScene.js         # Fim de jogo
 ├── audio/
 │   ├── AudioUnlock.js       # Desbloqueio do WebAudio no celular
-│   ├── MusicManager.js      # Motor de música chiptune (WebAudio puro, sem arquivos de áudio)
-│   └── GameTheme.js         # Tema do jogo: valsa original em Fá maior
+│   ├── MusicManager.js      # Instrumentos sintetizados (WebAudio puro, sem arquivos de áudio)
+│   └── GameTheme.js         # Tardes em Lindóia, transcrita da partitura e arranjada
 ├── assets/                  # Imagens (PNG): personagens, capivara, cenário, itens
 ├── vendor/                  # Phaser 3.60.0 e Three.js 0.185.0 copiados para o repositório (sem CDN)
 ├── tests/                   # Teste de navegador (só desenvolvimento)
@@ -109,14 +110,14 @@ sumanzada-adventure/
    (302 px) e fundo transparente. Se vierem de uma folha gerada por IA, use `tools/sheet_to_sprites.py`
    (ver o `CLAUDE.md`): ele alinha o corpo e iguala o tamanho entre os frames.
 2. **Item:** `assets/item_<nome>.png` com 96 px de largura e um tipo novo em `COLLECTIBLE_TYPES`
-   (`Collectibles.js`).
+   (`Collectibles.js`). No 3D ele usa a própria imagem com espessura até ganhar um modelo em `world3d/items.js`.
 3. **Lista:** uma linha em `Characters.js` com a chave, o nome do card e o item.
 4. Rode o teste. Cards, animações e tela de seleção se ajustam sozinhos.
 
 ## Teste
 
 O teste fica em `tests/` e é só de desenvolvimento: o jogo em si continua sem build e sem npm. Ele abre o jogo no
-Chromium, percorre os cinco personagens, coleta, vitória e game over, e falha em qualquer erro ou arquivo faltando.
+Chromium, percorre todos os personagens, coleta, vitória, game over, visual 3D e música, e falha em qualquer erro ou arquivo faltando.
 
 ```bash
 cd tests && npm install && npx playwright install chromium
@@ -133,6 +134,6 @@ Roda automaticamente no GitHub Actions a cada push e pull request.
 
 - Engine: [Phaser 3](https://phaser.io/) v3.60.0 (licença MIT, copiado em `vendor/`)
 - Visual 3D: [Three.js](https://threejs.org/) v0.185.0 (licença MIT) e fonte [Fredoka](https://github.com/hafontia/Fredoka-One) (SIL OFL 1.1), copiados em `vendor/`
-- Música: tema original em valsa (Fá maior, 3/4), gerado por código com a Web Audio API
+- Música: *Tardes em Lindóia* (Zequinha de Abreu, 1880–1935), a partir da [partitura do Instituto Musica Brasilis](https://musicabrasilis.org.br), tocada por código com a Web Audio API
 - Acessos: o jogo publicado conta visitas de forma anônima com o [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) (script opcional no fim do `index.html`)
 - Desenvolvido por Andre Suman, [@andresuman](https://github.com/andresuman)

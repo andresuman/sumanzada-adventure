@@ -465,7 +465,7 @@ class GameScene extends Phaser.Scene {
 
     sndTick() {
         // Frequência alta (880 Hz) reforça urgência — diferencia o tick do relógio dos outros SFX de jogo
-        this._sfx(ac => this._tone(ac, { freq: 880, gain: 0.10, decay: 0.06 }));
+        this._sfx(ac => this._tone(ac, { freq: 880, gain: 0.16, decay: 0.06 }));
     }
 
     sndHurt() {

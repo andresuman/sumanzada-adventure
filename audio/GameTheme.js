@@ -1,141 +1,161 @@
-// Tema original composto para "Sumanzada Adventure".
-// Valsa em Fá maior, 3/4, 80 BPM — 24 compassos (A · A' · B).
-// Caráter: nostalgia de salão, à moda das valsas brasileiras dos anos 1920.
-// Obra inédita; qualquer semelhança com composições existentes é mera coincidência
-// de estilo de época, não de melodia ou harmonia.
+// Tema do jogo: "Tardes em Lindóia", valsa de Zequinha de Abreu (1880–1935), composta em homenagem à cidade, em arranjo animado.
+// Melodia, baixo e harmonia transcritos da partitura original para piano (Irmãos Vitale, 1930; Instituto Musica Brasilis). Só a
+// música: a letra, de Pinto Martins, não é usada. É o mesmo arranjo da fase 2 de A Aventura de Marie Curie.
+//
+// Notação: cada compasso (3/4) é separado por "|" e soma 6 colcheias. "C5:3" = nota com duração de 3 colcheias (sem número = 1).
+//   ~   prolonga a nota anterior (ligadura)      r   pausa      Ab4+C5   acorde
+//   '   na melodia: nota sem a dobra uma oitava abaixo
 (function () {
     const MM = window.MusicManager;
-    const U = window.MusicUtils;
-    if (!MM || !U) return;
+    if (!MM) return;
 
-    const bpm = 80;
-    const beatsPerMeasure = 3; // 3/4
+    const BPM = 152;
+    const TRANSPOSE = 2;        // de Mi♭ para Fá maior, o tom dos efeitos sonoros do jogo
 
-    // ── Melodia principal ─────────────────────────────────────────────────────
-    // Duração: 4 = semínima (1 tempo) | 2 = mínima (2 tempos) | 2. = mínima pontuada (3 tempos)
-    //
-    // Seção A (compassos 1–8): abertura em arpejos e graus conjuntos
-    //   Harmonia: Fá maior → Dó maior (meia cadência no c.8)
-    //
-    // Seção A' (compassos 9–16): variação cantabile
-    //   c.11 traz Mi natural (IVm → sensível para Fá): toque cromático sutil
-    //
-    // Seção B (compassos 17–24): contraste em Sib maior
-    //   c.18 Mib5 (b7 do campo de Sib) e c.19/22 Lá natural (terça picante):
-    //   dois cromatismos característicos dos salões de 1920
-    const leadTokens = [
-        // ── Seção A ──────────────────────────────────────────────────────────
-        // c.1  — arpejo ascendente em Fá (abertura clássica de valsa)
-        ['C4','4'], ['F4','4'], ['A4','4'],
-        // c.2  — sobe à 5ª, recua suavemente para Sib
-        ['C5','2'], ['Bb4','4'],
-        // c.3  — descida em graus conjuntos
-        ['A4','4'], ['G4','4'], ['F4','4'],
-        // c.4  — repouso na tônica
-        ['F4','2.'],
-
-        // c.5  — reabre o arpejo
-        ['C4','4'], ['F4','4'], ['A4','4'],
-        // c.6  — desta vez chega à 6ª (Ré), colorindo mais
-        ['D5','2'], ['C5','4'],
-        // c.7  — descida por Sib–Lá–Sol
-        ['Bb4','4'], ['A4','4'], ['G4','4'],
-        // c.8  — meia cadência em Dó (V)
-        ['C5','2.'],
-
-        // ── Seção A' ─────────────────────────────────────────────────────────
-        // c.9  — retorno do arpejo
-        ['C4','4'], ['F4','4'], ['A4','4'],
-        // c.10 — Sib na cabeça, Lá no terceiro tempo (ligeiro ornamento)
-        ['Bb4','2'], ['A4','4'],
-        // c.11 — Mi natural: sensível secundária, dá brilho à frase
-        ['G4','4'], ['F4','4'], ['E4','4'],
-        // c.12 — cadência perfeita em Fá
-        ['F4','2.'],
-
-        // c.13 — escala ascendente cantabile
-        ['F4','4'], ['G4','4'], ['A4','4'],
-        // c.14 — abre para Sib, retorna a Sol
-        ['Bb4','2'], ['G4','4'],
-        // c.15 — descida espelhada
-        ['A4','4'], ['G4','4'], ['F4','4'],
-        // c.16 — cadência em Fá, fecha a seção
-        ['F4','2.'],
-
-        // ── Seção B ──────────────────────────────────────────────────────────
-        // c.17 — arpejo de Sib: contraste de cor harmônica
-        ['F4','4'], ['Bb4','4'], ['D5','4'],
-        // c.18 — Mib5: colorismo típico dos anos 1920 (b7 sobre Sib)
-        ['Eb5','2'], ['D5','4'],
-        // c.19 — Lá natural sobre campo de Sib: tensão cromática expressiva
-        ['C5','4'], ['Bb4','4'], ['A4','4'],
-        // c.20 — resolução em Sib
-        ['Bb4','2.'],
-
-        // c.21 — descida melódica de Ré
-        ['D5','4'], ['C5','4'], ['Bb4','4'],
-        // c.22 — bordão: Lá natural + Sib (suspiro cromático)
-        ['A4','2'], ['Bb4','4'],
-        // c.23 — prepara a cadência final
-        ['C5','4'], ['Bb4','4'], ['G4','4'],
-        // c.24 — repouso final em Fá
-        ['F4','2.'],
-    ];
-
-    const lead = [];
-    let beat = 0;
-    for (const [note, durTok] of leadTokens) {
-        const beats = U.durationTokenToBeats(durTok);
-        lead.push({ note, startBeat: beat, beats });
-        beat += beats;
-    }
-
-    // Arredonda para compassos completos (garantia de loop limpo)
-    const measures = Math.ceil(beat / beatsPerMeasure);
-    const totalBeats = measures * beatsPerMeasure;
-
-    // ── Acompanhamento oom-pah-pah ────────────────────────────────────────────
-    // Um acorde por compasso; harmonia segue o contorno melódico.
-    const roots = [
-        'F2', 'F2',   // c.1–2   Fá maior
-        'F2', 'C2',   // c.3–4   Fá → Dó
-        'F2', 'F2',   // c.5–6   Fá maior
-        'C2', 'C2',   // c.7–8   Dó maior (meia cadência)
-        'F2', 'F2',   // c.9–10  Fá maior
-        'D2', 'F2',   // c.11–12 Ré menor → Fá (cadência perfeita)
-        'F2', 'Bb2',  // c.13–14 Fá → Sib
-        'C2', 'F2',   // c.15–16 Dó → Fá
-        'Bb2','Bb2',  // c.17–18 Sib maior
-        'Bb2','Bb2',  // c.19–20 Sib maior
-        'Bb2','C2',   // c.21–22 Sib → Dó
-        'C2', 'F2',   // c.23–24 Dó → Fá (cadência final)
-    ];
-
-    const chords = {
-        F2:  ['A3', 'C4'],   // Fá maior
-        C2:  ['E3', 'G3'],   // Dó maior (V)
-        D2:  ['F3', 'A3'],   // Ré menor (ii)
-        Bb2: ['D3', 'F3'],   // Sib maior (IV)
+    const INTRO = {
+        melody: `Bb4':3 Bb4 Ab4 G4 | Bb4':3 Bb4 Ab4 G4 | Bb4':6 | Bb5':4 r:2`,
+        bass:   `Eb2+Eb3:6 | E2+E3:6 | F2+F3 D2 F2 Ab2 D3 F3 | Bb3:4 r:2`,
+        chords: `Eb | C7 | Bb7 | Bb7`,
+        level:  [0.6, 0.65, 0.7, 0.75],
     };
 
-    const bass = [];
-    for (let m = 0; m < Math.min(measures, roots.length); m++) {
-        const root = roots[m];
-        const chord = chords[root] || [];
-        const mStart = m * beatsPerMeasure;
-        bass.push({ note: root, startBeat: mStart + 0, beats: 1 });
-        chord.forEach(n => bass.push({ note: n, startBeat: mStart + 1, beats: 1 }));
-        chord.forEach(n => bass.push({ note: n, startBeat: mStart + 2, beats: 1 }));
+    const A = {
+        melody: `Bb4:3 C5 Eb5 D5 | C5:3 Bb4 Eb4 F4 | G4:6 | ~:6 | G4:2 F4:2 Eb4:2 | D4:2 Eb4:2 r D5 | C5:6 | ~:6
+               | C5:3 D5 F5 D5 | C5:3 Ab4 G4 F4 | Ab4:6 | ~:6 | D4:2 F4:2 Ab4:2 | D5:2 F#4:2 r D5 | C5:6 | ~:6
+               | Bb4:3 C5 Eb5 D5 | C5:3 Bb4 Eb4 F4 | G4:6 | ~:6 | E4:2 G4:2 Bb4:2 | Db5:2 C5:2 r G5 | G5:6 | F5:6
+               | F5':2 Eb5':3 D5 | F5':2 Eb5':3 C5 | C5:4 Bb4:2 | ~ Bb4' G4' Eb4' C4' Bb3' | A3':3 C4' G4' F4' | Ab3':3 D4' G4' F4' | Eb4':6 | ~:2 r:4`,
+        bass:   `Eb2+Eb3:6 | Bb1+Bb2:6 | Eb2:3 G2 Ab2 A2 | Bb2:2 A2 Ab2 G2 F2 | Eb2:6 | Bb1:4 E2:2 | F2:3 F2 F#2 G2 | Ab2:3 Ab2 G2 Gb2
+               | F2:6 | Bb1:6 | F2:3 F2 F#2 G2 | Ab2:3 Ab2 G2 Gb2 | F2:6 | Bb1:4 r:2 | Eb2:3 G2 Ab2 A2 | Bb2:2 A2 Ab2 G2 F2
+               | Eb2:6 | Bb1:6 | Eb2:3 G2 Ab2 A2 | Bb2 A2 Ab2 G2 Gb2 F2 | E2:6 | C2:6 | F1+F2:6 | Ab1+Ab2:6
+               | F1+F2:6 | F#1+F#2:6 | G1+G2:6 | Bb1+Bb2:6 | C2+C3:6 | Bb1+Bb2:6 | Eb2+Eb3:4 Bb2:2 | Eb2:2 r:4`,
+        chords: `Eb | Eb | Eb | Eb | Eb | Bb7:2 Eb:2 C7:2 | Fm | Fm | Fm | Bb7 | Bb7 | Bb7 | Bb7 | Bbaug | Eb | Eb | Eb | Eb | Eb | Eb | C7 | C7 | Fm | Fm | Fm | Ab | Eb | Eb | F7 | Bb7 | Eb | Eb`,
+        level:  [[0, 0.7], [20, 0.78], [22, 0.88], [24, 1], [26, 0.85], [27, 0.7], [30, 0.62]],
+    };
+
+    const B = {
+        melody: `G4:6 | ~ Eb5 D5 C5 B4 Bb4 | Ab4:6 | ~ F5 E5 Eb5 D5 C5 | B4:6 | ~ G5 Gb5 F5 Eb5 D5 | C5:6 | G4:6
+               | Eb5:2 C5:2 G4:2 | Eb4:2 C4:2 r C#4 | D4:6 | ~:6 | D5:2 B4:2 G4:2 | F4:2 D4:2 r C4 | G4:6 | ~:6
+               | G4:6 | ~ Eb5 D5 C5 B4 Bb4 | Ab4:6 | ~ F5 E5 Eb5 D5 C5 | B4:6 | ~ G5 Gb5 F5 Eb5 D5 | C5:6 | ~ C4' D4' Eb4' D4' C4'
+               | Ab4:6 | ~ D4' Eb4' F4' Eb4' D4' | G4:6 | ~ G4 A4 B4 C5 D5 | Eb5:6 | D5:4 Eb5:2 | C5 Eb4' G4' C5' Eb5' G5' | C6':2 r:4`,
+        bass:   `C2+C3:6 | Eb2+Eb3:4 E2+E3:2 | F2+F3:6 | F1+F2:4 F#1+F#2:2 | G1+G2:6 | B1+B2:6 | C2+C3:6 | Eb2+Eb3:6
+               | C2+C3:6 | G2:4 Eb2:2 | D2:6 | G1+G2:6 | D2:6 | G2:6 | C2:3 Eb2 F2 F#2 | G2:2 Gb2 F2 Eb2 D2
+               | C2:6 | Eb2+Eb3:4 E2+E3:2 | F2+F3:6 | F1+F2:4 F#1+F#2:2 | G1+G2:6 | B1+B2:6 | C2+C3:6 | Eb2+Eb3:6
+               | F2+F3:6 | Ab1+Ab2:6 | G1+G2:6 | C2+C3:6 | D2+D3:6 | G1+G2:6 | C2+C3:2 G2:2 Eb2:2 | C2:2 r:4`,
+        chords: `Cm | Cm:4 C:2 | Fm | Fm:4 D7:2 | G | G7 | Cm | Cm | Cm | Cm:4 Eb7:2 | G7 | G7 | G7 | G7 | Cm | Cm | Cm | Cm:4 C:2 | Fm | Fm:4 D7:2 | G | G7 | Cm | Cm | Fm | Ddim | Cm | Cm | D7 | G7:4 Gaug:2 | Cm | Cm`,
+        level:  [[0, 0.82], [8, 0.68], [16, 0.98], [23, 0.7], [27, 0.8], [30, 0.72]],
+    };
+
+    // Notas de cada acorde. Em `chords`, "Cm:4 C:2" troca de acorde dentro do compasso, junto com o baixo
+    const VOICINGS = {
+        Eb: 'Bb3+Eb4+G4', Cm: 'C4+Eb4+G4', Fm: 'Ab3+C4+F4', Ab: 'Ab3+C4+Eb4', C: 'C4+E4+G4', G: 'B3+D4+G4', Ddim: 'Ab3+D4+F4',
+        Bb7: 'Ab3+D4+F4', C7: 'Bb3+E4+G4', F7: 'A3+C4+Eb4', G7: 'B3+D4+F4', D7: 'A3+C4+F#4', Eb7: 'Bb3+C#4+G4',
+        Bbaug: 'Ab3+D4+F#4', Gaug: 'B3+Eb4+F4',
+    };
+
+    // Introdução e as duas primeiras partes; o Trio da partitura fica de fora, porque a fase dura 1 minuto.
+    // `solo`: sopro que canta junto com o piano. `full`: compasso em que entram as cordas e a flauta uma oitava acima
+    const FORM = [{ part: INTRO }, { part: A, solo: 'flute', full: 16 }, { part: B, solo: 'clarinet', full: 0 }];
+
+    const EIGHTHS = 6, EIGHTH = 60 / BPM / 2;
+
+    // "C5:3 D5 | ..." → [{ bar, at, len, notes, single }], com as posições em colcheias
+    function parse(text) {
+        const events = [];
+        text.split('|').forEach((bar, n) => {
+            let at = 0;
+            bar.trim().split(/\s+/).forEach(token => {
+                const [name, len = '1'] = token.split(':'), length = Number(len);
+                if (name === '~') events[events.length - 1].len += length;
+                else if (name !== 'r') events.push({ bar: n, at, len: length, notes: name.replace("'", '').split('+'), single: name.endsWith("'") });
+                at += length;
+            });
+            if (at !== EIGHTHS) throw new Error(`Tema: compasso ${n + 1} soma ${at} colcheias`);
+        });
+        return events;
     }
 
-    MM.registerSong('game-theme', {
-        bpm,
-        totalBeats,
-        lead,
-        bass,
-        leadWave: 'square',
-        bassWave: 'triangle',
-        leadAmp: 0.10,
-        bassAmp: 0.055,
-    });
+    function arrange() {
+        const parts = { piano: [], bass: [], flute: [], clarinet: [], cavaquinho: [], strings: [], drums: [] };
+        let first = 0;          // compasso em que a parte começa
+        FORM.forEach(({ part, solo, full = Infinity }) => {
+            const chords = part.chords.split('|').map(c => c.trim()), start = first;
+            const time = (bar, at) => ((start + bar) * EIGHTHS + at) * EIGHTH;
+            const level = (bar) => {
+                const value = Array.isArray(part.level[0]) ? part.level.filter(([from]) => from <= bar).pop()[1] : part.level[bar];
+                return 0.45 + value * 0.5;          // contraste menor que o da partitura: a batida pede volume mais constante
+            };
+            const add = (name, e, velocity, shift = 0) => e.notes.forEach(note => parts[name].push({
+                midi: MM.noteToMidi(note) + TRANSPOSE + shift, at: time(e.bar, e.at), length: e.len * EIGHTH, velocity: velocity * level(e.bar),
+            }));
+
+            parse(part.melody).forEach(e => {
+                add('piano', e, solo ? 0.62 : 0.95);
+                if (!e.single) add('piano', e, solo ? 0.3 : 0.42, -12);
+                if (solo) add(solo, e, 0.9);
+                if (e.bar >= full && MM.noteToMidi(e.notes[0]) < 82) add('flute', e, 0.32, 12);      // mais agudo que isso fica estridente
+            });
+            addBand(part, chords, full, add, (hit, bar, at, velocity) => parts.drums.push({ hit, at: time(bar, at), length: 0.2, velocity }));
+            first += chords.length;
+        });
+        return { seconds: first * EIGHTHS * EIGHTH, parts };
+    }
+
+    // Baixo, cordas, cavaquinho e bateria
+    function addBand(part, chords, full, add, drum) {
+        // Baixo: onde a partitura segura uma nota no compasso inteiro, ela vira um salto de oitava; onde o baixo caminha, caminha igual
+        parse(part.bass).forEach(e => {
+            const low = e.notes[0], single = { ...e, notes: [low] }, up = e.notes.length > 1 || e.len === EIGHTHS ? 12 : 0;
+            if (e.len < EIGHTHS) {
+                add('bass', single, 0.62);
+                if (e.notes.length > 1) add('bass', { ...e, notes: [e.notes[1]] }, 0.35);
+                return;
+            }
+            add('bass', { ...single, len: 2.6 }, 0.66);
+            add('bass', { ...single, at: 3, len: 1.6 }, 0.48, up);
+            add('bass', { ...single, at: 5, len: 0.8 }, 0.44, up);
+        });
+        chords.forEach((text, bar) => {
+            const spans = [];
+            text.split(/\s+/).forEach(token => {
+                const [chord, len = EIGHTHS] = token.split(':'), at = spans.reduce((sum, s) => sum + s.len, 0);
+                spans.push({ bar, at, len: Number(len), notes: VOICINGS[chord].split('+') });
+            });
+            if (bar >= full) spans.forEach(span => add('strings', span, 0.5));
+            // Cavaquinho: dois desenhos que se alternam, com as cordas tocadas uma logo depois da outra
+            (bar % 2 ? [[2, 0.5], [3, 0.3], [5, 0.5]] : [[2, 0.55], [4, 0.5], [5, 0.26]]).forEach(([at, v]) =>
+                spans.filter(s => s.at <= at).pop().notes.forEach((note, i) =>
+                    add('cavaquinho', { bar, at: at + (at % 2 ? 2 - i : i) * 0.05, len: 0.8, notes: [note] }, v, 12)));
+            [0.5, 0.24, 0.42, 0.28, 0.46, 0.3].forEach((v, at) => drum('shaker', bar, at + (at % 2) * 0.05, v));
+            if (part === INTRO && bar < 2) return;            // a batida entra no meio da introdução
+            drum('kick', bar, 0, 0.9);
+            if (bar % 2) drum('kick', bar, 3, 0.55);
+            drum('snare', bar, 2, 0.25);
+            drum('snare', bar, 4, 0.6);
+            if (bar % 8 === 7) [[3, 0.35], [4.5, 0.35], [5, 0.5], [5.5, 0.6]].forEach(([at, v]) => drum('snare', bar, at, v));     // virada no fim da frase
+        });
+    }
+
+    MM.registerSong('tema', arrange());
+
+    // Música do jogo: ligada por padrão, com a escolha do jogador guardada no navegador
+    const KEY = 'sumanzada-music';
+    let on = true;
+    try { on = localStorage.getItem(KEY) !== 'off'; } catch {}     // sem storage (Safari privado), vale o padrão
+
+    window.GameMusic = {
+        get on() { return on; },
+
+        // Toca o tema, se a música estiver ligada. Se ele já estiver tocando, continua de onde está
+        play() {
+            if (!on) return;
+            try { MM.play('tema'); } catch {}       // sem áudio no aparelho, o jogo segue em silêncio
+        },
+
+        toggle() {
+            on = !on;
+            try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch {}
+            if (on) this.play();
+            else MM.stop();
+        },
+    };
 })();
