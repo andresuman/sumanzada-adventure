@@ -5,6 +5,7 @@
 // z = 0 é o plano da ação (z negativo = fundo).
 import * as THREE from '../vendor/three-0.185.0/three.module.min.js';
 import { buildScenery } from './scenery.js';
+import { Interface3D } from './Interface3D.js';
 
 // Constantes globais dos scripts clássicos (GameScene.js e game.js)
 /* global GROUND_Y, GAME_WIDTH, GAME_HEIGHT */
@@ -25,6 +26,8 @@ export class World3D {
         this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
         document.body.appendChild(this.canvas);
+
+        this.ui = new Interface3D();
 
         this.camera = new THREE.PerspectiveCamera();
         this.camera.matrixAutoUpdate = true;
@@ -139,6 +142,7 @@ export class World3D {
         host.events.once('shutdown', this._onShutdown);
 
         this.canvas.style.display = 'block';
+        this.ui.show(host.game);
         this._fitCanvas();
         this._sync(0, 0);
     }
@@ -153,6 +157,7 @@ export class World3D {
         host.events.off('shutdown', this._onShutdown);
         [...this.panels.keys()].forEach(o => this._removePanel(o));
         this.canvas.style.display = 'none';
+        this.ui.hide();
     }
 
     // Volta a mostrar o 2D na tela atual: botão da tela inicial, ou contexto WebGL perdido no meio da partida
@@ -171,6 +176,7 @@ export class World3D {
         Object.assign(this.canvas.style, {
             left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
         });
+        this.ui.fit(r, this.renderer.getPixelRatio());
     }
 
     // ── Painéis: um para cada objeto vivo do jogo ─────────────────────────────

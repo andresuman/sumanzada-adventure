@@ -31,7 +31,7 @@ não remover) · `Characters.js` (fonte única dos personagens) · `Collectibles
 
 ## Visual 3D (`view3d.js` e `world3d/`)
 
-O jogador escolhe **VISUAL: 2D / 3D** na tela inicial (padrão 2D, guardado em `localStorage`). O 3D é "2.5D": cenário em Three.js
+O jogador escolhe **VISUAL: 2D / 3D** na tela inicial (padrão **3D**, guardado em `localStorage`). O 3D é "2.5D": cenário em Three.js
 com os mesmos sprites.
 
 - **O Phaser continua dono do jogo** (física, regras, HUD, toque). `World3D.js` só desenha o mundo em um canvas atrás do canvas
@@ -45,7 +45,10 @@ com os mesmos sprites.
   em poucas malhas. Nada na frente de z = 0, para não esconder capivara ou item.
 - Estilo do cenário: formas simples e cores chapadas. **Sem textos ou detalhes miúdos** que destoem (única exceção: o nome na fachada do Balneário);
   pontos da cidade são referência reconhecível, não protagonistas.
-- O Three.js só é baixado se o 3D for escolhido (`import()`). Sem WebGL2, com falha de download ou com contexto perdido, segue em 2D.
+- **Interface:** `Interface3D.js` redesenha textos, cards, corações e botões na resolução do aparelho, com a fonte Fredoka, em um
+  canvas acima; o do Phaser fica com opacidade 0, mas ainda recebe toque. Texto novo aparece sozinho. `Graphics` do Phaser não
+  é copiado: a cena precisa dar a versão 3D em `objeto.draw3D = (ctx) => {...}`.
+- O Three.js não é baixado por quem escolhe 2D (`import()`). Sem WebGL2, com falha de download ou com contexto perdido, segue em 2D.
 
 ## Fluxo de cenas
 

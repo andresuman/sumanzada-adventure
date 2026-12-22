@@ -30,8 +30,8 @@ seu personagem e chegue até a garrafa de água antes que o tempo acabe.
   cronômetro fica vermelho e faz um bip por segundo.
 - O **recorde** é salvo no navegador (e vale só na sessão se o navegador bloquear o armazenamento).
 - A música começa desligada: ligue pelo botão **MÚSICA** na tela inicial.
-- **Visual 3D:** toque em **VISUAL: 2D** na tela inicial para trocar para 3D. A cidade fica em três dimensões em todas as telas, com os
-  mesmos personagens e as mesmas regras. A escolha fica guardada. Em aparelhos sem suporte, o botão não aparece.
+- **Visual:** o jogo abre em 3D, com a cidade em três dimensões em todas as telas. Toque em **VISUAL: 3D** na tela inicial para
+  voltar ao 2D em pixel art; as regras são as mesmas e a escolha fica guardada. Aparelhos sem suporte abrem direto em 2D.
 
 ## Personagens e itens
 
@@ -74,6 +74,7 @@ sumanzada-adventure/
 ├── view3d.js                # Escolha do visual 2D/3D e carga do 3D sob demanda
 ├── world3d/
 │   ├── World3D.js           # Desenha o mundo em 3D atrás do Phaser, copiando o estado do jogo
+│   ├── Interface3D.js       # Textos, cards e botões nítidos do visual 3D, acima do Phaser
 │   └── scenery.js           # Cenário low-poly de Águas de Lindóia, por código
 ├── scenes/
 │   ├── BootScene.js             # Carrega imagens e cria as animações
@@ -124,7 +125,7 @@ Roda automaticamente no GitHub Actions a cada push e pull request.
 ## Créditos
 
 - Engine: [Phaser 3](https://phaser.io/) v3.60.0 (licença MIT, copiado em `vendor/`)
-- Visual 3D: [Three.js](https://threejs.org/) v0.185.0 (licença MIT, copiado em `vendor/`)
+- Visual 3D: [Three.js](https://threejs.org/) v0.185.0 (licença MIT) e fonte [Fredoka](https://github.com/hafontia/Fredoka-One) (SIL OFL 1.1), copiados em `vendor/`
 - Música: tema original em valsa (Fá maior, 3/4), gerado por código com a Web Audio API
 - Acessos: o jogo publicado conta visitas de forma anônima com o [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) (script opcional no fim do `index.html`)
 - Desenvolvido por Andre Suman, [@andresuman](https://github.com/andresuman)

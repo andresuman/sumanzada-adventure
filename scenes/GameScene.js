@@ -525,6 +525,12 @@ class GameScene extends Phaser.Scene {
             const bg = this.add.graphics();
             bg.fillStyle(0x000000, 0.45); bg.fillRoundedRect(-sz/2,-sz/2,sz,sz,10);
             bg.lineStyle(2, 0xffffff, 0.5); bg.strokeRoundedRect(-sz/2,-sz/2,sz,sz,10);
+            // Visual 3D: disco translúcido no lugar da caixa
+            bg.draw3D = (g) => {
+                g.beginPath(); g.arc(0, 0, sz * 0.46, 0, Math.PI * 2);
+                g.fillStyle = 'rgba(10,26,52,0.42)'; g.fill();
+                g.lineWidth = 1.4; g.strokeStyle = 'rgba(255,255,255,0.6)'; g.stroke();
+            };
             const txt = this.add.text(0, 1, label, {
                 fontSize:'20px', color:'#fff', fontFamily:'monospace'
             }).setOrigin(0.5);

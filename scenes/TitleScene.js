@@ -107,6 +107,23 @@ class TitleScene extends Phaser.Scene {
             stroke: '#000000', strokeThickness: 3,
         });
         const swIcon = this.add.graphics();
+        // Visual 3D: o mesmo alto-falante, com cantos redondos
+        swIcon.draw3D = (g) => {
+            const on = musicOn(), color = on ? '#ffffff' : '#b9c4d4';
+            g.lineCap = g.lineJoin = 'round';
+            const speaker = () => {
+                g.beginPath(); g.moveTo(ix, swY - 4); g.lineTo(ix + 5, swY - 4); g.lineTo(ix + 13, swY - 9);
+                g.lineTo(ix + 13, swY + 9); g.lineTo(ix + 5, swY + 4); g.lineTo(ix, swY + 4); g.closePath();
+            };
+            const waves = () => {
+                g.beginPath();
+                if (on) [5, 10].forEach(r => { g.moveTo(ix + 15 + r * 0.6, swY - r * 0.8); g.arc(ix + 15, swY, r, -0.93, 0.93); });
+                else { g.moveTo(ix + 18, swY - 4); g.lineTo(ix + 26, swY + 4); g.moveTo(ix + 26, swY - 4); g.lineTo(ix + 18, swY + 4); }
+            };
+            speaker(); g.lineWidth = 3.5; g.strokeStyle = '#0b1a33'; g.stroke();
+            g.fillStyle = color; g.fill();
+            waves(); g.lineWidth = 4.5; g.stroke(); g.lineWidth = 2; g.strokeStyle = color; g.stroke();
+        };
 
         const drawMusicBtn = (on) => {
             swIcon.clear();

@@ -1,6 +1,5 @@
-// Preferência de visual (2D ou 3D) e carga do mundo 3D.
-// O Three.js só é baixado se o jogador escolher 3D; qualquer falha (sem WebGL2, sem rede, contexto perdido)
-// mantém a partida em 2D, que é o visual padrão.
+// Preferência de visual (3D, o padrão, ou 2D) e carga do mundo 3D.
+// Quem escolhe 2D não baixa o Three.js; qualquer falha (sem WebGL2, sem rede, contexto perdido) deixa o jogo em 2D.
 window.View3D = (function () {
     const KEY = 'sumanzada-view';
     let memory = null;       // reserva quando o localStorage está bloqueado
@@ -32,7 +31,7 @@ window.View3D = (function () {
     }
 
     function isEnabled() {
-        return (memory || readStored()) === '3d' && isSupported();
+        return (memory || readStored() || '3d') === '3d' && isSupported();
     }
 
     function load() {
@@ -53,6 +52,9 @@ window.View3D = (function () {
         scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { ended = true; });
         load().then(w => { if (w && !ended && isEnabled()) attach(w); });
     }
+
+    // Começa a baixar junto com o jogo, para a tela inicial já abrir em 3D
+    if (isEnabled()) load();
 
     return {
         isSupported,

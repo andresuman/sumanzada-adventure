@@ -6,7 +6,10 @@ const assert = require('node:assert/strict');
 const { openGame } = require('../lib/browser');
 
 // Cada teste abre o seu próprio navegador para não herdar estado do anterior
-async function withGame(fn, options) {
+// As regras são testadas em 2D (mais leve e sem depender de WebGL); os testes "visual 3D" cobrem o padrão, que é 3D
+const IN_2D = { init: () => localStorage.setItem('sumanzada-view', '2d') };
+
+async function withGame(fn, options = IN_2D) {
     const g = await openGame(options);
     try { await fn(g); } finally { await g.close(); }
 }
@@ -95,19 +98,27 @@ test('game over: salva o recorde e Enter segurado não pula a escolha de persona
 
 // ── Visual 3D (world3d/): só troca o desenho do mundo ─────────────────────────
 
-const clickVisual = (g) => g.game(() => window.__game.scene.getScene('TitleScene').viewZone.emit('pointerdown'));
+// Clique de verdade na página: os canvas do 3D não podem roubar o toque do jogo
+const clickVisual = async (g) => {
+    const at = await g.game(() => {
+        const zone = window.__game.scene.getScene('TitleScene').viewZone, r = window.__game.canvas.getBoundingClientRect();
+        return [r.left + zone.x * r.width / 480, r.top + zone.y * r.height / 270];
+    });
+    await g.page.mouse.click(...at);
+    await g.page.waitForTimeout(120);
+};
 
-test('visual 3D: o botão liga, vale em todas as telas e o mundo acompanha a partida', () => withGame(async (g) => {
-    assert.equal(await g.game(() => View3D.isEnabled()), false, 'o padrão é 2D');
-    assert.equal(await g.game(() => View3D.world), null, 'em 2D o Three.js não deve ser baixado');
-    await clickVisual(g);
+test('visual 3D: é o padrão, o botão troca na hora, vale em todas as telas e acompanha a partida', () => withGame(async (g) => {
     assert.equal(await g.game(() => window.__game.scene.getScene('TitleScene').viewTxt.text), 'VISUAL: 3D');
-    // A tela inicial troca na hora, e volta se o jogador desistir
+    // Interface nítida por cima, com o canvas do Phaser escondido mas ainda recebendo toque
+    const interface3D = () => g.game(() => [View3D.world.ui.canvas.style.display, window.__game.canvas.style.opacity]);
     const host = () => g.game(() => (View3D.world.host && View3D.world.canvas.style.display === 'block' ? View3D.world.host.scene.key : null));
     await g.page.waitForFunction(() => View3D.world && View3D.world.frames > 1, null, { timeout: 15000 });
     assert.equal(await host(), 'TitleScene');
+    assert.deepEqual(await interface3D(), ['block', '0']);
     await clickVisual(g);
     assert.equal(await host(), null);
+    assert.deepEqual(await interface3D(), ['none', '']);
     assert.ok(await g.game(() => window.__game.scene.getScene('TitleScene').backdrop.visible), 'o fundo 2D deve voltar');
     await clickVisual(g);
     assert.equal(await host(), 'TitleScene');
@@ -146,7 +157,7 @@ test('visual 3D: o botão liga, vale em todas as telas e o mundo acompanha a par
     assert.equal(await host(), 'GameOverScene');
     assert.equal(await g.game(() => View3D.world.panels.size), 3, 'personagem e duas capivaras; nada pode sobrar da partida');
     assert.deepEqual(g.errors, []);
-}));
+}, {}));
 
 test('visual 3D: perder o contexto no meio da partida volta ao 2D', () => withGame(async (g) => {
     await g.page.waitForFunction(() => View3D.world, null, { timeout: 15000 });
@@ -158,7 +169,8 @@ test('visual 3D: perder o contexto no meio da partida volta ao 2D', () => withGa
         return gs.player.visible && gs.backdrop.visible && View3D.world.canvas.style.display === 'none';
     }, null, { timeout: 5000 });
     assert.ok(await g.game(() => window.__game.scene.isActive('GameScene')));
-}, { init: () => localStorage.setItem('sumanzada-view', '3d') }));
+    assert.equal(await g.game(() => window.__game.canvas.style.opacity), '', 'a interface do Phaser deve voltar a aparecer');
+}, {}));
 
 test('visual 3D: se o Three.js não baixar, a partida segue em 2D', () => withGame(async (g) => {
     await g.startGame();
@@ -169,4 +181,11 @@ test('visual 3D: se o Three.js não baixar, a partida segue em 2D', () => withGa
     }));
     // O navegador registra o bloqueio duas vezes, e a mensagem do console não traz a URL
     assert.ok(g.errors.every(e => /three|ERR_FAILED/.test(e)), `só o download bloqueado pode falhar: ${g.errors}`);
-}, { init: () => localStorage.setItem('sumanzada-view', '3d'), block: '**/three-*/**' }));
+}, { block: '**/three-*/**' }));
+
+test('visual 2D: quem escolhe 2D não baixa o Three.js', () => withGame(async (g) => {
+    await g.startGame();
+    assert.equal(await g.game(() => View3D.world), null);
+    assert.equal(await g.game(() => performance.getEntriesByType('resource').filter(r => /three-|world3d/.test(r.name)).length), 0);
+    assert.deepEqual(g.errors, []);
+}));
