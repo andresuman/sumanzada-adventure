@@ -247,50 +247,87 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     for (let i = 0; i < 14; i++) tree(range(770, 1000), range(-560, -400), range(110, 180));
     bush(505, -48, 15, 0x3b8c33); bush(560, -46, 12, 0x4b9c3c); bush(612, -50, 15, 0x2f7a2c);
 
-    // ── Letreiro ÁGUAS DE LINDÓIA na outra margem do lago (x 830–1390) ────────
+    // ── Letreiro ÁGUAS DE LINDÓIA na outra margem do lago (x 805–1415) ────────
+    // Como o da praça: letras de tamanhos e alturas diferentes, umas na frente das outras, cada uma na sua base
     cityName(1110, -232);
     function cityName(cx, z) {
-        const glyphs = {
-            A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
-            G: ['01111', '10000', '10000', '10011', '10001', '10001', '01111'],
-            U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
-            S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
-            D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
-            E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
-            L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
-            I: ['00100', '00100', '00100', '00100', '00100', '00100', '00100'],
-            N: ['10001', '11001', '11001', '10101', '10011', '10011', '10001'],
-            O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+        const K = 0.55, PLATFORM = 12, DEPTH = 11;
+
+        // Traços que formam as letras, em um plano com origem no canto inferior esquerdo de cada uma
+        const poly = (pts) => {
+            const sh = new T.Shape();
+            pts.forEach(([x, y], n) => (n ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+            sh.closePath();
+            return sh;
         };
-        const text = 'AGUAS DE LINDOIA', accents = { 0: true, 13: true };
-        const cw = 6.6, ch = 8.6, pitch = 40, base = 12;
-        const advance = [...text].map(l => (l === ' ' ? 18 : l === 'I' ? 21 : pitch));
-        const total = advance.reduce((a, b) => a + b, 0);
-        let x = cx - total / 2;
-        [...text].forEach((letter, i) => {
-            const mid = x + advance[i] / 2;
-            x += advance[i];
-            if (letter === ' ') return;
-            const color = i === 0 || i === text.length - 1 ? C.signRed : C.white;
-            glyphs[letter].forEach((row, r) => {
-                // Junta as células vizinhas da linha em uma caixa só
-                for (let c = 0; c < 5; c++) {
-                    if (row[c] !== '1') continue;
-                    let end = c;
-                    while (row[end + 1] === '1') end++;
-                    const w = (end - c + 1) * cw;
-                    city.box(mid + ((c + end) / 2 - 2) * cw, base + (6 - r) * ch, z, w, ch + 0.05, 15, color);
-                    c = end;
-                }
-            });
-            if (accents[i]) city.box(mid + 4, base + 7 * ch + 3, z, 5, 13, 12, color, { rz: -0.6 });
+        const bar = (x, y, w, h) => poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
+        const slant = (x0, y0, x1, y1, t) => poly([[x0, y0], [x0 + t, y0], [x1 + t, y1], [x1, y1]]);
+        const ring = (x, y, rx, ry, from, to, t) => {
+            const pts = [], N = 14;
+            for (let n = 0; n <= N; n++) { const a = (from + (to - from) * n / N) * Math.PI / 180; pts.push([x + Math.cos(a) * rx, y + Math.sin(a) * ry]); }
+            for (let n = N; n >= 0; n--) { const a = (from + (to - from) * n / N) * Math.PI / 180; pts.push([x + Math.cos(a) * (rx - t), y + Math.sin(a) * (ry - t)]); }
+            return poly(pts);
+        };
+        const glyph = {
+            A: (w, h, t) => [slant(0, 0, w / 2 - t / 2, h, t), slant(w - t, 0, w / 2 - t / 2, h, t), bar(w * 0.2, h * 0.24, w * 0.6, t * 0.75)],
+            G: (w, h, t) => [ring(w / 2, h / 2, w / 2, h / 2, 42, 335, t), bar(w * 0.52, h * 0.38, w * 0.48, t * 0.85), bar(w - t, h * 0.16, t, h * 0.3)],
+            U: (w, h, t) => [bar(0, w * 0.48, t, h - w * 0.48), bar(w - t, w * 0.48, t, h - w * 0.48), ring(w / 2, w / 2, w / 2, w / 2, 180, 360, t)],
+            S: (w, h, t) => [ring(w / 2, h / 2 + (h / 2 + t / 2) / 2 - t / 2, w * 0.47, (h / 2 + t / 2) / 2, 25, 272, t), ring(w / 2, (h / 2 + t / 2) / 2, w / 2, (h / 2 + t / 2) / 2, -155, 92, t)],
+            D: (w, h, t) => [bar(0, 0, t, h), ring(t * 0.8, h / 2, w - t * 0.8, h / 2, -90, 90, t)],
+            E: (w, h, t) => [bar(0, 0, t, h), bar(0, 0, w, t * 0.85), bar(0, h / 2 - t * 0.42, w * 0.86, t * 0.85), bar(0, h - t * 0.85, w, t * 0.85)],
+            L: (w, h, t) => [bar(0, 0, t, h), bar(0, 0, w, t * 0.9)],
+            I: (w, h, t) => [bar(w / 2 - t / 2, 0, t, h), bar(0, h - t * 0.7, w, t * 0.7), bar(0, 0, w, t * 0.7)],
+            N: (w, h, t) => [bar(0, 0, t, h), bar(w - t, 0, t, h), slant(w - t, 0, 0, h, t)],
+            O: (w, h, t) => [ring(w / 2, h / 2, w / 2, h / 2, 0, 360, t)],
+        };
+
+        // Medidas tiradas da foto de frente: x, altura da base da letra, largura, altura, traço, camada (+ = à frente).
+        // foot = base branca: [x, largura embaixo, largura em cima]; sem ela a letra vai até a plataforma
+        const R = C.signRed, W = C.white, G = 0xc3cad2;   // G: letras de trás, um tom abaixo para não se fundirem às da frente
+        const letters = [
+            { l: 'A', x: 10, y: 30, w: 126, h: 138, t: 27, color: R, layer: 0, foot: [0, 150, 138], accent: 92 },
+            { l: 'G', x: 136, y: 84, w: 74, h: 82, t: 17, color: G, layer: -1, foot: [160, 56, 34] },
+            { l: 'U', x: 209, y: 10, w: 88, h: 116, t: 20, color: W, layer: 1, foot: [212, 84, 80] },
+            { l: 'A', x: 288, y: 14, w: 98, h: 146, t: 25, color: G, layer: -1, foot: [286, 96, 92] },
+            { l: 'S', x: 362, y: 38, w: 78, h: 108, t: 19, color: W, layer: 1, foot: [354, 122, 66] },
+            { l: 'D', x: 491, y: 44, w: 70, h: 84, t: 17, color: W, layer: 0, foot: [486, 72, 62] },
+            { l: 'E', x: 592, y: 44, w: 66, h: 84, t: 17, color: W, layer: 0, foot: [582, 74, 64], tilt: -0.12 },
+            { l: 'L', x: 744, y: 40, w: 84, h: 122, t: 25, color: W, layer: 0, foot: [706, 152, 104] },
+            { l: 'I', x: 790, y: 46, w: 54, h: 98, t: 19, color: W, layer: 1, foot: [792, 56, 48] },
+            { l: 'N', x: 880, y: 54, w: 58, h: 60, t: 14, color: W, layer: 1, foot: [862, 80, 66] },
+            { l: 'D', x: 908, y: 14, w: 84, h: 108, t: 20, color: G, layer: -1, foot: [906, 80, 76] },
+            { l: 'O', x: 976, y: 48, w: 56, h: 74, t: 15, color: W, layer: 1, foot: [986, 84, 52], accent: 36 },
+            { l: 'I', x: 1034, y: 48, w: 30, h: 66, t: 13, color: W, layer: 1 },
+            { l: 'A', x: 1022, y: 34, w: 92, h: 122, t: 23, color: R, layer: -1, foot: [1030, 82, 76] },
+        ];
+        const left = cx - 1112 * K / 2;
+        letters.forEach(({ l, x, y, w, h, t, color, layer, foot, accent, tilt = 0 }) => {
+            const at = (extra) => ({ x: left + x * K, y: PLATFORM + y * K, z: z + layer * 13 - DEPTH / 2, sx: K, sy: K, rz: tilt, ...extra });
+            glyph[l](w, h, t).forEach(sh => city.add(new T.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: false }), color, at()));
+            if (accent) {
+                const mark = poly([[accent - 8, h + 5], [accent + 8, h + 5], [accent + 24, h + 30], [accent + 4, h + 30]]);
+                city.add(new T.ExtrudeGeometry(mark, { depth: DEPTH, bevelEnabled: false }), W, at());
+            }
+            if (foot) {
+                const [fx, bottom, top] = foot, side = (bottom - top) / 2;
+                city.add(new T.ExtrudeGeometry(poly([[0, 0], [bottom, 0], [bottom - side, y + 1], [side, y + 1]]), { depth: DEPTH + 7, bevelEnabled: false }),
+                    W, { x: left + fx * K, y: PLATFORM, z: z + layer * 13 - DEPTH / 2 - 3.5, sx: K, sy: K });
+            }
         });
-        city.box(cx, 0, z, total + 40, base, 34, 0x9a8f80);
-        // Coração do letreiro
-        const heart = new T.Shape();
-        heart.moveTo(0, -11); heart.bezierCurveTo(-18, 3, -10, 15, 0, 6); heart.bezierCurveTo(10, 15, 18, 3, 0, -11);
-        city.add(new T.ExtrudeGeometry(heart, { depth: 8, bevelEnabled: false, curveSegments: 6 }), C.signRed,
-            { x: cx - 24, y: base + 7 * ch + 15, z: z - 4, sx: 1.15, sy: 1.15 });
+        city.box(cx, 0, z, 1112 * K + 46, PLATFORM, 46, 0xb3aa9c);
+
+        // Marcador de mapa "você está em" entre o D e o E
+        const px = left + 576 * K, tip = PLATFORM + 62 * K, r = 20.5, head = tip + 33;
+        const pin = new T.Shape();
+        pin.moveTo(0, -33);
+        pin.quadraticCurveTo(-r * 0.75, -r * 0.95, -r * 0.94, -r * 0.34);
+        pin.absarc(0, 0, r, Math.PI + 0.35, -0.35, true);
+        pin.quadraticCurveTo(r * 0.75, -r * 0.95, 0, -33);
+        city.add(new T.ExtrudeGeometry(pin, { depth: 6, bevelEnabled: false, curveSegments: 10 }), C.signRed, { x: px, y: head, z: z + 8, rz: -0.06 });
+        const label = new T.Mesh(new T.PlaneGeometry(32, 32), new T.MeshLambertMaterial({ map: pinTexture(T), transparent: true }));
+        label.position.set(px, head, z + 14.4);
+        label.rotation.z = -0.06;
+        scene.add(label);
     }
     // Capela branca de telhado inclinado, à esquerda do letreiro (atrás dele, branco sobre branco some)
     const chapel = new T.Shape();
@@ -329,14 +366,11 @@ export function buildScenery(THREE, { groundImage, worldWidth }) {
     tiles(1968, 163, -540, 90, 12, 72); tiles(1956, 176, -540, 54, 18, 54);
     building(2046, -510, 62, 128, 60, C.brickDark, C.beige, 7);
     tiles(2046, 132, -510, 74, 14, 72);
-    // Hotel redondo: andares brancos e a coroa de tijolo que se abre no alto
-    const ringAt = (y, h, r1, r2, color) => city.add(new T.CylinderGeometry(r2, r1, h, 24), color, { x: 1886, y: y + h / 2, z: -560 });
-    ringAt(0, 206, 42, 42, C.white);
-    for (let f = 0; f < 12; f++) ringAt(22 + f * 15, 6.5, 42.8, 42.8, C.glass);
-    ringAt(204, 7, 43, 50, C.brickDark); ringAt(211, 12, 50, 50, C.brick);
-    ringAt(223, 5, 48, 48, C.glass); ringAt(228, 13, 51, 51, C.brickDark);
-    ringAt(241, 6, 49, 40, C.brick); ringAt(247, 11, 29, 29, C.white);
-    ringAt(250, 4, 29.6, 29.6, C.glass); ringAt(258, 6, 32, 24, C.brickDark);
+    // Hotel redondo
+    city.add(cyl20, C.beige, { x: 1886, y: 125, z: -560, sx: 42, sy: 250, sz: 42 });
+    for (let f = 0; f < 13; f++) city.add(cyl20, f % 2 ? C.brickDark : C.glass, { x: 1886, y: 26 + f * 17, z: -560, sx: 43.4, sy: 8, sz: 43.4 });
+    city.add(cyl20, C.brickDark, { x: 1886, y: 254, z: -560, sx: 47, sy: 9, sz: 47 });
+    city.add(cyl20, C.white, { x: 1886, y: 264, z: -560, sx: 30, sy: 12, sz: 30 });
 
     function car(x, z, color, ry) {
         const part = (dx, y, w, h, d, c) => city.box(x + dx * Math.cos(ry), y, z - dx * Math.sin(ry), w, h, d, c, { ry });
@@ -618,4 +652,17 @@ function signTexture(T) {
         g.font = 'bold 74px Arial, sans-serif'; g.fillText('BALNEÁRIO MUNICIPAL', w / 2, 70, w - 20);
         g.font = 'bold 34px Arial, sans-serif'; g.fillText('SAUNA  ·  PISCINA  ·  FISIOTERAPIA', w / 2, 118);
     });
+}
+
+function pinTexture(T) {
+    const t = canvasTexture(T, 256, 256, (g) => {
+        g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.lineWidth = 11; g.textAlign = 'center';
+        g.beginPath();
+        g.moveTo(128, 108); g.bezierCurveTo(48, 62, 84, 6, 128, 40); g.bezierCurveTo(172, 6, 208, 62, 128, 108);
+        g.stroke();
+        g.font = 'bold 44px Arial, sans-serif';
+        ['VOCÊ', 'ESTÁ', 'EM'].forEach((line, i) => g.fillText(line, 128, 158 + i * 43));
+    });
+    t.anisotropy = 4;
+    return t;
 }
