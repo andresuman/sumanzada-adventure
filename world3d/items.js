@@ -7,7 +7,6 @@ const cube = new THREE.BoxGeometry(1, 1, 1);
 const ball = new THREE.IcosahedronGeometry(1, 2);
 const ball0 = new THREE.IcosahedronGeometry(1, 0);
 const fine = new THREE.IcosahedronGeometry(1, 4);
-const grain = new THREE.OctahedronGeometry(1, 0);
 const pill = new THREE.CylinderGeometry(1, 1, 1, 14);
 const SIDES = [-1, 1];
 
@@ -127,68 +126,6 @@ function runningShoe() {
     return paint(s);
 }
 
-// ── Ray Conniff: cabelo prateado liso que cobre as orelhas, franja de lado, barba branca cheia e sorriso ──
-function rayConniff() {
-    const s = new Sculpt(), hex = (n) => new THREE.Color(n), clamp = (t) => Math.min(1, Math.max(0, t));
-    const SKIN = hex(0xe6a07c), FLUSH = hex(0xdb7a5e), BEARD = hex(0xffffff).multiplyScalar(1.25), BEARD_SHADE = hex(0xe2e5e8);
-    // ang = giro em torno da cabeça (0 = frente), y = altura, k = afastamento da pele
-    const RX = 7.7, RY = 12.3, RZ = 8.1;
-    const skull = (ang, y, k = 1) => {
-        const r = Math.sqrt(Math.max(0, 1 - (y / RY) ** 2)) ** 0.86 * k;
-        return [Math.sin(ang) * r * RX, y, Math.cos(ang) * r * RZ];
-    };
-    s.add(sheet((u, v) => skull((u - 0.5) * Math.PI * 2, Math.cos(v * Math.PI) * RY), 40, 28), (x, y) =>
-        SKIN.clone().lerp(FLUSH, clamp(1.25 - Math.hypot(Math.abs(x) - 4.4, (y + 1.6) * 0.9) / 2.6) * 0.75), { vary: 0.015 });
-    // Barba cheia: sobe pelas laterais até as têmporas e fecha embaixo do nariz
-    const beard = (u, v, k = 1.1) => {
-        const ang = (u - 0.5) * 3.7, top = -4.6 + 5.8 * clamp(Math.abs(ang) / 1.15) ** 2.2, y = top + (-12.2 - top) * v;
-        const [x, , z] = skull(ang, y, k);
-        return [x, y * (1 + 0.07 * v), z + 0.25 * v];
-    };
-    const whisker = () => BEARD.clone().lerp(BEARD_SHADE, s._random() * 0.8);
-    s.add(sheet((u, v) => beard(u, v), 44, 14), whisker);
-    s.add(sheet((u, v) => beard(u, 0, 0.98 + v * 0.12), 44, 1), BEARD);         // espessura na borda de cima
-
-    // Cabelo: capacete liso, do alto da cabeça até a altura da boca nos lados; na frente, a franja desce em diagonal
-    const hem = (ang) => {
-        const a = Math.atan2(Math.sin(ang), Math.cos(ang)), side = Math.abs(a);
-        return side < 0.8 ? 5.4 - (a + 0.8) * 1.7 : side < 1.02 ? -3.5 : -6.6;
-    };
-    const hair = (u, v, k = 1) => {
-        const ang = (u - 0.5) * Math.PI * 2, y = 13.2 - (13.2 - hem(ang)) * v ** 1.8;
-        const r = y > 1 ? Math.sqrt(Math.max(0, 1 - ((y - 1) / 12.2) ** 2)) : 1 - ((1 - y) / 22) ** 1.6;
-        return [Math.sin(ang) * r * 9.8 * k, y, (Math.cos(ang) * r * 9.6 - 0.7) * k];
-    };
-    // Mechas: o tom muda ao longo da volta, e escorre na diagonal na franja
-    const strand = (x, y, z) => {
-        const a = Math.atan2(x, z) * 11 + (z > 3 ? y * 0.8 : y * 0.12), n = Math.sin(a) * 0.5 + Math.sin(a * 2.7 + 1) * 0.3 + Math.sin(a * 5.1) * 0.2;
-        return hex(0xa3abb3).lerp(hex(n > 0 ? 0xdfe4e8 : 0x6f7880), Math.abs(n) * 0.95);
-    };
-    s.add(sheet((u, v) => hair(u, v), 76, 12), strand);
-    s.add(sheet((u, v) => hair(u, 1, 1 - v * 0.14), 76, 1), 0x7b848c);        // espessura das pontas
-
-    SIDES.forEach(d => {
-        // Olhos pequenos e apertados pelo sorriso: a bochecha sobe por baixo. Sobrancelhas claras, em arco
-        s.add(ball, 0xffffff, { x: d * 3.05, y: 0.8, z: 7.1, sx: 1.4, sy: 0.75, sz: 0.7 });
-        s.add(ball, 0x4f7da6, { x: d * 2.95, y: 0.85, z: 7.68, sx: 0.74, sy: 0.72, sz: 0.35 });
-        s.add(ball, 0x14202b, { x: d * 2.95, y: 0.85, z: 7.98, s: 0.4 });
-        s.add(ball, 0xffffff, { x: d * 2.95 - 0.25, y: 1.1, z: 8.25, s: 0.16 });
-        s.add(ball, SKIN, { x: d * 3.1, y: 1.72, z: 7.15, sx: 1.8, sy: 0.55, sz: 0.95, rz: d * 0.04 });
-        s.add(ball, SKIN, { x: d * 3.4, y: -0.35, z: 6.9, sx: 1.9, sy: 0.65, sz: 1, rz: d * 0.16 });
-        s.tube([[d * 1.4, 2.7, 8], [d * 2.9, 3.35, 7.75], [d * 4.8, 2.9, 6.5]], 0.42, 0xcdbfae, 8, 5);
-        s.add(ball, SKIN.clone().lerp(FLUSH, 0.55), { x: d * 4.1, y: -1.9, z: 6, sx: 2, sy: 1.6, sz: 1.2 });               // maçã do rosto
-        s.add(ball, 0xde8465, { x: d * 1.15, y: -3.2, z: 8.3, sx: 0.75, sy: 0.65, sz: 0.8 });           // asas do nariz
-        s.add(ball, whisker, { x: d * 1.7, y: -4.95, z: 8.6, sx: 2.3, sy: 0.95, sz: 1.2, rz: -d * 0.12 });       // bigode
-    });
-    s.add(ball, 0xdf8c6c, { y: -1.5, z: 8.2, sx: 1.1, sy: 2.5, sz: 1.1 });
-    s.add(ball, 0xdf8060, { y: -2.9, z: 8.9, sx: 1.2, sy: 1, sz: 1.1 });
-    // Sorriso aberto: fileira de dentes em meia-lua e o lábio de baixo
-    const smile = (t) => [t * 2.5, -5.9 - 1.35 * (1 - t * t), 9.1 - 0.9 * t * t];
-    s.add(sheet((u, v) => { const [x, y, z] = smile(u * 2 - 1); return [x, -5.6 + (y + 5.6) * v, z]; }, 12, 1), 0xffffff);
-    s.tube([-1, -0.6, -0.2, 0.2, 0.6, 1].map(smile), 0.3, 0xc8705f, 16, 5);
-    return paint(s);
-}
-
 // ── Cabeça da gatinha branca de laço vermelho ──
 function kittyHead() {
     const s = new Sculpt(), WHITE = 0xffffff, RED = 0xe3172a, BLACK = 0x17171b;
@@ -294,27 +231,35 @@ function soccerBall() {
     return paint(s);
 }
 
-// ── Niguiri de salmão: bolinho de arroz com a fatia listrada por cima ──
-function salmonNigiri() {
+// ── Sushi de salmão: fatia grossa e arredondada, com veios claros, sobre o arroz ──
+function salmonSushi() {
     const s = new Sculpt(), rnd = () => s._random();
-    s.add(loft([[-10.8, -3.4, 1.8, 2.6], [-9.8, -3.3, 3.6, 4.6], [-5, -3, 4.3, 5.5], [5, -3, 4.3, 5.5], [9.8, -3.3, 3.6, 4.6], [10.8, -3.4, 1.8, 2.6]], 16, 2.6), 0xf6f1e2);
-    // Grãos de arroz na superfície
-    for (let i = 0; i < 190; i++) {
-        const a = rnd() * Math.PI * 2, x = (rnd() - 0.5) * 20.4, c = Math.cos(a), k = 1 - Math.abs(x / 10.8) ** 5 * 0.4;
-        if (c > 0.4) continue;
-        s.add(grain, rnd() > 0.45 ? 0xffffff : 0xf1ead8, { x, y: -3 + c * 4.3 * k, z: Math.sin(a) * 5.5 * k, sx: 1.15, sy: 0.6, sz: 0.6, rx: rnd() * 3, ry: rnd() * 3, rz: rnd() * 3 });
+    s.add(loft([[-11, -3.2, 1.6, 2.4], [-10, -3.1, 3.1, 4.4], [-5, -2.7, 3.7, 5.3], [5, -2.7, 3.7, 5.3], [10, -3.1, 3.1, 4.4], [11, -3.2, 1.6, 2.4]], 14, 2.6), 0xe3e6dc);
+    // Grãos compridos, quase todos deitados no sentido do bolinho; nenhum embaixo da fatia
+    for (let i = 0; i < 95; i++) {
+        const x = (rnd() - 0.5) * 20.5, a = 0.75 + rnd() * 1.75, k = 1 - Math.abs(x / 11) ** 5 * 0.45, d = rnd() > 0.22 ? 1 : -1;
+        s.add(ball0, rnd() > 0.35 ? 0xffffff : 0xf3f4ec, {
+            x, y: -2.8 + Math.cos(a) * 3.7 * k, z: d * Math.sin(a) * 5.2 * k, sx: 1.5, sy: 0.68, sz: 0.62, rz: (rnd() - 0.5) * 1.5, ry: (rnd() - 0.5) * 0.6,
+        });
     }
-    // Fatia de salmão: folha que cobre o arroz, mais baixa nas pontas, com as linhas claras de gordura na diagonal
-    const fold = (u, v, lift) => {
-        const t = u * 2 - 1, a = (v * 2 - 1) * 1.18, width = 6.4 * (1 - Math.abs(t) ** 6 * 0.3) + lift * 0.5;
-        return [t * (12.6 + lift * 0.3), 3.2 * Math.cos(a) - 0.6 - Math.abs(t) ** 2.6 * 4.4 + lift, Math.sin(a) * width];
+    // Fatia: almofada que acompanha o arroz e cai nas pontas. t = ao longo (-1 a 1), a = em volta da seção (0 = topo)
+    const slice = (t, a, grow = 0) => {
+        const end = Math.max(0, 1 - Math.abs(t) ** 5) ** 0.5, bend = (n, e) => Math.sign(n) * Math.abs(n) ** e;
+        const w = bend(Math.sin(a), 0.75) * (6.1 * end + grow), h = bend(Math.cos(a), 0.85) * (1.75 * (0.35 + 0.65 * end) + grow);
+        return [t * 12.4, 3.1 - Math.abs(t) ** 2.3 * 4.6 - (w / 6.1) ** 2 * 1.5 + h, w];
     };
-    const flesh = (x, y, z) => ((((x + z * 0.75) % 4.4) + 4.4) % 4.4 < 0.75 ? 0xffd9bf : 0xfb6a2f);
-    s.add(sheet((u, v) => fold(u, v, 1.7), 56, 9), flesh, { vary: 0.03 });
-    s.add(sheet((u, v) => fold(u, v, 0), 24, 8), 0xe4561f);
-    [0, 1].forEach(v => s.add(sheet((u, w) => { const a = fold(u, v, 0), b = fold(u, v, 1.7); return a.map((n, k) => n + (b[k] - n) * w); }, 40, 1), 0xf2622a));
-    [0, 1].forEach(u => s.add(sheet((v, w) => { const a = fold(u, v, 0), b = fold(u, v, 1.7); return a.map((n, k) => n + (b[k] - n) * w); }, 12, 1), 0xf2622a));
-    return paint(s);
+    s.add(sheet((u, v) => slice(u * 2 - 1, v * Math.PI * 2), 26, 14), (x, y, z) => {
+        const height = y - (3.1 - Math.abs(x / 12.4) ** 2.3 * 4.6 - (z / 6.1) ** 2 * 1.5);
+        const c = new THREE.Color(0xf4500f).lerp(new THREE.Color(0xff8a2b), Math.min(1, Math.max(0, height + 0.7)));
+        return c.lerp(new THREE.Color(0xffc27a), Math.max(0, 1 - Math.abs(z + 1.5) / 3) * (height > 0.8 ? 0.55 : 0));        // brilho no alto
+    });
+    // Veios claros, finos e ondulados, na diagonal
+    [-0.85, -0.48, -0.1, 0.28, 0.64].forEach((t0, n) => s.tube([0, 1, 2, 3, 4].map(k => {
+        const a = 1.45 - k * 0.62, t = t0 + k * 0.095 + Math.sin(k * 2.1 + n) * 0.018;
+        return slice(Math.min(0.96, t), a, 0.04);
+    }), 0.22, 0xffdcae, 9, 3));
+    // Inclinado para mostrar a fatia por cima
+    return { ...paint(s), geometry: s.build().rotateX(0.38).rotateZ(-0.12).scale(1.12, 1.12, 1.12) };
 }
 
 // ── Sapatilha de ponta: oca, de cetim rosa, com viés em volta da abertura, bico quadrado e fitas largas ──
@@ -384,9 +329,9 @@ function footballHelmet() {
     };
     for (let n = 0; n < slices.length - 1; n++) {
         const za = slices[n], zb = slices[n + 1], mid = Math.abs((za + zb) / 2);
-        const strip = (k) => sheet((u, v) => shellPoint(za + (zb - za) * u, v, k), 1, 28);
-        s.add(strip(1), mid < 0.08 ? BLUE : mid < 0.15 ? RED : mid < 0.22 ? WHITE : RED);
-        s.add(strip(0.92), LINING);
+        const strip = (k, steps) => sheet((u, v) => shellPoint(za + (zb - za) * u, v, k), 1, steps);
+        s.add(strip(1, 24), mid < 0.08 ? BLUE : mid < 0.15 ? RED : mid < 0.22 ? WHITE : RED);
+        s.add(strip(0.92, 12), LINING);
         s.add(sheet((u, v) => shellPoint(za + (zb - za) * u, 0, 0.92 + v * 0.08), 1, 1), RED);        // borda da abertura
     }
 
@@ -428,7 +373,7 @@ function footballHelmet() {
     s.tube([[-3.6, -7.4, 7.6], [-8, -7, 5.4], [-9.8, -6.8, 0], [-8, -7, -5.4], [-3.6, -7.4, -7.6]], 0.95, 0xf4f4f2, 20, 5);        // borda da nuca
 
     // Grade: três barras que saem das laterais e se projetam à frente, e os montantes
-    const both = (pts) => s.tube([...pts, ...pts.slice(0, -1).reverse().map(([x, y, z]) => [x, y, -z])], 0.72, WHITE, 34, 6);
+    const both = (pts) => s.tube([...pts, ...pts.slice(0, -1).reverse().map(([x, y, z]) => [x, y, -z])], 0.72, WHITE, 26, 5);
     both([[4.8, -1.4, 8.7], [6.6, 3.2, 8], [10.4, 4.8, 5.6], [13, 5, 2.4], [13.4, 5, 0]]);
     both([[4.8, -1.4, 8.7], [8, -3.6, 8.2], [13, -2.4, 6], [16.2, -1.4, 2.8], [16.8, -1.3, 0]]);
     both([[4.6, -4.8, 8.6], [7.6, -7.6, 8], [12.6, -8, 5.8], [15.4, -7.6, 2.6], [15.9, -7.5, 0]]);
@@ -441,15 +386,18 @@ function footballHelmet() {
     return { geometry: g, material: paint(new Sculpt()).material };
 }
 
+// Itens que ficam de propósito como o próprio desenho com espessura de moeda. Rosto de gente: esculpido, perde a semelhança.
+// O valor é a cor da borda
+export const COIN_ITEMS = { item_rayconniff: 0xb9c0c8 };
+
 export const SCULPTED_ITEMS = {
     item_accordion: accordion,
     item_shoe: runningShoe,
-    item_rayconniff: rayConniff,
     item_kitty: kittyHead,
     item_yarn: yarnBall,
     item_spade: aceOfSpades,
     item_soccerball: soccerBall,
-    item_sushi: salmonNigiri,
+    item_sushi: salmonSushi,
     item_ballet: balletShoe,
     item_helmet: footballHelmet,
 };

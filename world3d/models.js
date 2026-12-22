@@ -6,7 +6,7 @@
 // sprite acima do chão. Geometrias e materiais são compartilhados entre objetos iguais.
 import * as THREE from '../vendor/three-0.185.0/three.module.min.js';
 import { Capybara, capybaraParts } from './capybara.js';
-import { SCULPTED_ITEMS } from './items.js';
+import { SCULPTED_ITEMS, COIN_ITEMS } from './items.js';
 
 // Escala dos sprites de item no Collectibles.js: os modelos esculpidos são feitos em px do jogo para ela
 const ITEM_SCALE = 0.25;
@@ -32,7 +32,8 @@ export class Models {
     }
 
     // ── Itens ─────────────────────────────────────────────────────────────────
-    // Cada item conhecido tem um modelo esculpido (items.js). Item novo ainda sem modelo usa a própria imagem com espessura
+    // Cada item conhecido tem um modelo esculpido (items.js). Os de COIN_ITEMS, e item novo ainda sem
+    // modelo, usam a própria imagem com espessura
     _item(key) {
         const sculpted = SCULPTED_ITEMS[key];
         const { geometry, material, unit } = this._once(key, () => (sculpted
@@ -52,13 +53,14 @@ export class Models {
     }
 
     _extruded(key) {
-        const { geometry, rim } = extrudeImage(this.imageOf(key));
+        const coin = COIN_ITEMS[key];
+        const { geometry, rim } = extrudeImage(this.imageOf(key), coin ? 0.14 : 0.2);
         return {
             geometry,
             // As faces não recebem luz: girando, metade da volta ficaria escura e o item perderia a cor
             material: [
                 new THREE.MeshBasicMaterial({ map: this.textureOf(key), alphaTest: 0.5, side: THREE.DoubleSide, fog: false }),
-                new THREE.MeshLambertMaterial({ color: rim, side: THREE.DoubleSide, fog: false }),
+                new THREE.MeshLambertMaterial({ color: coin || rim, side: THREE.DoubleSide, fog: false }),
             ],
         };
     }
@@ -98,9 +100,9 @@ function alphaReader(image) {
 
 // Duas faces com a imagem (grupo 0) e uma parede lisa em volta do contorno (grupo 1), na cor dominante do desenho.
 // Repetir a cor de cada ponto da borda não serve: o contorno é preto e a parede sairia listrada
-function extrudeImage(image) {
+function extrudeImage(image, thickness) {
     const w = image.width, h = image.height, { solid, data } = alphaReader(image);
-    const depth = Math.min(w, h) * 0.2, step = Math.max(1, Math.round(w / 48));
+    const depth = Math.min(w, h) * thickness, step = Math.max(1, Math.round(w / 48));
     const pos = [], uv = [];
     const quad = (pts, uvs) => [0, 1, 2, 0, 2, 3].forEach(i => { pos.push(...pts[i]); uv.push(...uvs[i]); });
     const X = (x) => x - w / 2, Y = (y) => h / 2 - y, z = depth / 2;
