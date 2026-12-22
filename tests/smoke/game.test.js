@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 const { openGame } = require('../lib/browser');
 
 // Cada teste abre o seu próprio navegador para não herdar estado do anterior
-async function withGame(fn) {
-    const g = await openGame();
+async function withGame(fn, options) {
+    const g = await openGame(options);
     try { await fn(g); } finally { await g.close(); }
 }
 
@@ -92,3 +92,69 @@ test('game over: salva o recorde e Enter segurado não pula a escolha de persona
     assert.deepEqual(await g.scenes(), ['CharacterSelectScene'], 'a repetição de tecla iniciou o jogo sem escolher');
     assert.deepEqual(g.errors, []);
 }));
+
+// ── Visual 3D (world3d/): só troca o desenho do mundo ─────────────────────────
+
+const clickVisual = (g) => g.game(() => window.__game.scene.getScene('TitleScene').viewZone.emit('pointerdown'));
+
+test('visual 3D: o botão liga, o mundo acompanha a partida e some nos menus', () => withGame(async (g) => {
+    assert.equal(await g.game(() => View3D.isEnabled()), false, 'o padrão é 2D');
+    assert.equal(await g.game(() => View3D.world), null, 'em 2D o Three.js não deve ser baixado');
+    await clickVisual(g);
+    assert.equal(await g.game(() => window.__game.scene.getScene('TitleScene').viewTxt.text), 'VISUAL: 3D');
+    await g.page.waitForFunction(() => View3D.world, null, { timeout: 15000 });
+
+    await g.startGame();
+    await g.page.waitForFunction(() => View3D.world.frames > 2, null, { timeout: 15000 });
+    await g.game(() => window.__game.scene.getScene('GameScene').spawnCapybara(400));
+    await g.page.keyboard.down('ArrowRight');
+    await g.page.waitForTimeout(600);
+    await g.page.keyboard.up('ArrowRight');
+    const s = await g.game(() => new Promise(done => {
+        const gs = window.__game.scene.getScene('GameScene');
+        gs.events.once('render', () => {
+            const mesh = View3D.world.panels.get(gs.player).mesh;
+            // Projeta o painel do jogador: tem que cair no mesmo ponto da tela que o sprite do Phaser
+            const p = mesh.position.clone().setZ(0).project(View3D.world.camera);
+            done({
+                projected: [(p.x + 1) * 240, (1 - p.y) * 135],
+                expected: [gs.player.x - gs.cameras.main.scrollX, gs.player.y],
+                panels: View3D.world.panels.size,
+                objects: 2 + gs.capybaras.getLength() + gs.collectibles.getLength(),
+                playerHidden: !gs.player.visible,
+                backdropHidden: !gs.backdrop.visible,
+            });
+        });
+    }));
+    s.projected.forEach((v, i) => assert.ok(Math.abs(v - s.expected[i]) < 0.5, `painel em ${s.projected}, sprite em ${s.expected}`));
+    assert.equal(s.panels, s.objects, 'cada objeto do jogo deve ter um painel');
+    assert.ok(s.playerHidden && s.backdropHidden, 'o desenho 2D deve ficar escondido');
+
+    await g.game(() => { const gs = window.__game.scene.getScene('GameScene'); gs.lives = 1; gs.loseLife(); });
+    await g.waitScene('GameOverScene');
+    assert.deepEqual(await g.game(() => [View3D.world.panels.size, View3D.world.canvas.style.display]), [0, 'none']);
+    assert.deepEqual(g.errors, []);
+}));
+
+test('visual 3D: perder o contexto no meio da partida volta ao 2D', () => withGame(async (g) => {
+    await g.page.waitForFunction(() => View3D.world, null, { timeout: 15000 });
+    await g.startGame();
+    await g.page.waitForFunction(() => View3D.world.frames > 2, null, { timeout: 15000 });
+    await g.game(() => View3D.world.renderer.forceContextLoss());
+    await g.page.waitForFunction(() => {
+        const gs = window.__game.scene.getScene('GameScene');
+        return gs.player.visible && gs.backdrop.visible && View3D.world.canvas.style.display === 'none';
+    }, null, { timeout: 5000 });
+    assert.ok(await g.game(() => window.__game.scene.isActive('GameScene')));
+}, { init: () => localStorage.setItem('sumanzada-view', '3d') }));
+
+test('visual 3D: se o Three.js não baixar, a partida segue em 2D', () => withGame(async (g) => {
+    await g.startGame();
+    await g.page.waitForTimeout(500);
+    assert.ok(await g.game(() => {
+        const gs = window.__game.scene.getScene('GameScene');
+        return !View3D.world && gs.player.visible && gs.backdrop.visible;
+    }));
+    // O navegador registra o bloqueio duas vezes, e a mensagem do console não traz a URL
+    assert.ok(g.errors.every(e => /three|ERR_FAILED/.test(e)), `só o download bloqueado pode falhar: ${g.errors}`);
+}, { init: () => localStorage.setItem('sumanzada-view', '3d'), block: '**/three-*/**' }));

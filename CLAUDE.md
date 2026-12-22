@@ -13,7 +13,7 @@ Uma única fase. Deploy: GitHub Pages (`https://andresuman.github.io/sumanzada-a
 
 - Código (variáveis, funções, classes) em **inglês**; comentários, commits e textos do jogo em **PT-BR**.
 - Comentários explicam o **porquê**, não o quê.
-- Sem módulos: os scripts compartilham o escopo global e são carregados em ordem no `index.html`. Arquivo JS novo
+- Sem módulos (exceção: `world3d/`, ver Visual 3D): os scripts compartilham o escopo global e são carregados em ordem no `index.html`. Arquivo JS novo
   precisa entrar lá. Sem `?v=` nos scripts (o GitHub Pages revalida em ~10 min; para forçar, Ctrl+F5).
 - Único script externo: o **Cloudflare Web Analytics** no fim do `index.html` (conta acessos; se falhar, o jogo segue). O teste o
   intercepta em `tests/lib/browser.js`. O mesmo script (hostname `andresuman.github.io`) serve para qualquer projeto no Pages.
@@ -28,6 +28,20 @@ não remover) · `Characters.js` (fonte única dos personagens) · `Collectibles
 (recorde em localStorage, com fallback em memória) · `ui.js` (helper de texto e crédito) · `audio/` (WebAudio puro) ·
 `scenes/` (Boot, Title, CharacterSelect, Game, HUD, Result + Win/GameOver) · `assets/` (PNGs) · `tests/` ·
 `tools/sheet_to_sprites.py`.
+
+## Visual 3D (`view3d.js` e `world3d/`)
+
+O jogador escolhe **VISUAL: 2D / 3D** na tela inicial (padrão 2D, guardado em `localStorage`). O 3D é "2.5D": cenário em Three.js
+com os mesmos sprites.
+
+- **O Phaser continua dono do jogo** (física, regras, HUD, toque). `World3D.js` só desenha o mundo em um canvas atrás do canvas
+  transparente do Phaser, copiando a cada quadro posição, escala, quadro e alpha dos objetos da `GameScene`. Regra nova ou
+  personagem novo vale nos dois visuais. Objeto **novo** no mundo precisa de uma linha em `World3D._sync()`.
+- 1 unidade = 1 px do jogo, y = 0 é o topo do chão, z = 0 é o plano da ação. A projeção deslocada faz z = 0 cair exatamente nos
+  480×270: **não inclinar nem girar a câmera**, senão textos, HUD e colisões deixam de bater com a imagem.
+- `scenery.js`: cenário por código nas mesmas posições (x) da pintura 2D. Peças paradas entram pelo `Builder`, que funde tudo
+  em poucas malhas. Nada na frente de z = 0, para não esconder capivara ou item.
+- O Three.js só é baixado se o 3D for escolhido (`import()`). Sem WebGL2, com falha de download ou com contexto perdido, segue em 2D.
 
 ## Fluxo de cenas
 
@@ -92,7 +106,7 @@ Dois `AudioContext` **nunca misturados**: `window.SFX_AUDIO_CONTEXT` (`AudioUnlo
 
 ```bash
 cd tests && npm install && npx playwright install chromium
-npm test        # abre o jogo no Chromium, percorre os 5 personagens, coleta, vitória e game over (~25 s)
+npm test        # abre o jogo no Chromium: todos os personagens, coleta, vitória, game over e visual 3D (~1 min)
 ```
 
 Falha em qualquer erro de página, `console.error` ou arquivo 404 (o que mais quebra ao subir uma imagem ou trocar um

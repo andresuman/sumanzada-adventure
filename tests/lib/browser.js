@@ -1,7 +1,8 @@
 // Abre o jogo no Chromium (Playwright) coletando qualquer erro de página, console ou rede.
 const { startServer } = require('./server');
 
-async function openGame() {
+// init: função executada na página antes do jogo carregar; block: padrão de URL cujo download deve falhar
+async function openGame({ init, block } = {}) {
     const { chromium } = require('playwright');
     const server = await startServer();
     const browser = await chromium.launch();
@@ -15,6 +16,8 @@ async function openGame() {
 
     // O script de analytics (Cloudflare) não pode depender da internet nem contar acessos de teste
     await page.route('**://*.cloudflareinsights.com/**', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+    if (init) await page.addInitScript(init);
+    if (block) await page.route(block, r => r.abort());
     await page.goto(server.url);
     // Espera o jogo iniciar a primeira cena
     await page.waitForFunction(() => window.__game && window.__game.scene.isActive('TitleScene'), null, { timeout: 15000 });

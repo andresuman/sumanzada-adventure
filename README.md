@@ -30,6 +30,8 @@ seu personagem e chegue até a garrafa de água antes que o tempo acabe.
   cronômetro fica vermelho e faz um bip por segundo.
 - O **recorde** é salvo no navegador (e vale só na sessão se o navegador bloquear o armazenamento).
 - A música começa desligada: ligue pelo botão **MÚSICA** na tela inicial.
+- **Visual 3D:** toque em **VISUAL: 2D** na tela inicial para trocar para 3D. O cenário da cidade fica em três dimensões, com os
+  mesmos personagens e as mesmas regras. A escolha fica guardada. Em aparelhos sem suporte, o botão não aparece.
 
 ## Personagens e itens
 
@@ -69,9 +71,13 @@ sumanzada-adventure/
 ├── Collectibles.js          # Catálogo dos itens coletáveis e layout deles na fase
 ├── HighScore.js             # Recorde em localStorage (com proteção contra falha do armazenamento)
 ├── ui.js                    # Helper de texto e crédito compartilhados pelas cenas
+├── view3d.js                # Escolha do visual 2D/3D e carga do 3D sob demanda
+├── world3d/
+│   ├── World3D.js           # Desenha o mundo em 3D atrás do Phaser, copiando o estado do jogo
+│   └── scenery.js           # Cenário low-poly de Águas de Lindóia, por código
 ├── scenes/
 │   ├── BootScene.js             # Carrega imagens e cria as animações
-│   ├── TitleScene.js            # Tela inicial e botão de música
+│   ├── TitleScene.js            # Tela inicial, botões de música e de visual
 │   ├── CharacterSelectScene.js  # Escolha do personagem
 │   ├── GameScene.js             # Loop principal: física, capivaras, itens, pontuação e sons
 │   ├── HUDScene.js              # Pontos, vidas, tempo, combo e contador de itens
@@ -83,7 +89,7 @@ sumanzada-adventure/
 │   ├── MusicManager.js      # Motor de música chiptune (WebAudio puro, sem arquivos de áudio)
 │   └── GameTheme.js         # Tema do jogo: valsa original em Fá maior
 ├── assets/                  # Imagens (PNG): personagens, capivara, cenário, itens
-├── vendor/                  # Phaser 3.60.0 copiado para o repositório (sem CDN)
+├── vendor/                  # Phaser 3.60.0 e Three.js 0.185.0 copiados para o repositório (sem CDN)
 ├── tests/                   # Teste de navegador (só desenvolvimento)
 ├── tools/                   # Ferramenta que prepara os PNGs de um personagem novo
 └── .github/                 # CI: roda o teste a cada push
@@ -118,6 +124,7 @@ Roda automaticamente no GitHub Actions a cada push e pull request.
 ## Créditos
 
 - Engine: [Phaser 3](https://phaser.io/) v3.60.0 (licença MIT, copiado em `vendor/`)
+- Visual 3D: [Three.js](https://threejs.org/) v0.185.0 (licença MIT, copiado em `vendor/`)
 - Música: tema original em valsa (Fá maior, 3/4), gerado por código com a Web Audio API
 - Acessos: o jogo publicado conta visitas de forma anônima com o [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) (script opcional no fim do `index.html`)
 - Desenvolvido por Andre Suman, [@andresuman](https://github.com/andresuman)

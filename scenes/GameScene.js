@@ -56,7 +56,7 @@ class GameScene extends Phaser.Scene {
         const H = this.scale.height;
 
         // ── Fundo (imagem estática de largura fixa) ──────────────────────────
-        this.add.image(0, 0, 'background2').setOrigin(0, 0).setDepth(0);
+        this.backdrop = this.add.image(0, 0, 'background2').setOrigin(0, 0).setDepth(0);
 
         // ── Chão (gerado de uma vez para toda a fase) ─────────────────────────
         this.ground = this.physics.add.staticGroup();
@@ -131,6 +131,9 @@ class GameScene extends Phaser.Scene {
         this.scene.launch('HUDScene', { gameScene: this });
         this._showCityAnnouncement();
         this._scheduleNextCapy();
+
+        // Visual 3D (se escolhido na tela inicial): só troca o desenho do mundo, as regras são as mesmas
+        window.View3D.attach(this);
     }
 
     update() {

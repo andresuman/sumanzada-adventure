@@ -97,9 +97,12 @@ class TitleScene extends Phaser.Scene {
         // Botão de música: ícone desenhado (caixinha + ondas / X) + label
         const musicOn = () => window.GAME_SETTINGS.musicEnabled;
         const swY = 216;
-        const ix  = W / 2 - 47; // aresta esquerda do ícone
+        // Com o botão de visual ao lado, a música vai para a esquerda; sem 3D disponível ela fica centralizada
+        const has3D  = window.View3D.isSupported();
+        const musicX = has3D ? W / 2 - 75 : W / 2;
+        const ix  = musicX - 47; // aresta esquerda do ícone
 
-        const swLabel = txt(W / 2 + 20, swY, 'MÚSICA', {
+        const swLabel = txt(musicX + 20, swY, 'MÚSICA', {
             fontSize: '14px', color: '#ffffff',
             stroke: '#000000', strokeThickness: 3,
         });
@@ -170,7 +173,7 @@ class TitleScene extends Phaser.Scene {
         drawMusicBtn(musicOn());
 
         // Zona interativa generosa para mobile
-        this.add.zone(W / 2 - 10, swY, 140, 36)
+        this.add.zone(musicX - 10, swY, 140, 36)
             .setInteractive({ useHandCursor: true })
             .on('pointerdown', () => {
                 window.GAME_SETTINGS.musicEnabled = !window.GAME_SETTINGS.musicEnabled;
@@ -181,6 +184,30 @@ class TitleScene extends Phaser.Scene {
                     if (window.MusicManager) window.MusicManager.stop();
                 }
             });
+
+        // Botão de visual 2D/3D. A troca vale para a próxima partida
+        if (has3D) {
+            const viewX = W / 2 + 80;
+            const label = (on) => `VISUAL: ${on ? '3D' : '2D'}`;
+            this.viewTxt = txt(viewX, swY, label(window.View3D.isEnabled()), {
+                fontSize: '14px', color: '#ffffff',
+                stroke: '#000000', strokeThickness: 3,
+            });
+            const paint = () => {
+                const on = window.View3D.isEnabled();
+                this.viewTxt.setText(label(on)).setColor(on ? '#66ccff' : '#ffffff');
+            };
+            paint();
+            // Quem já deixou em 3D começa a baixar agora, enquanto lê a tela e escolhe o personagem
+            if (window.View3D.isEnabled()) window.View3D.load();
+
+            this.viewZone = this.add.zone(viewX, swY, 140, 36)
+                .setInteractive({ useHandCursor: true })
+                .on('pointerdown', () => {
+                    window.View3D.setEnabled(!window.View3D.isEnabled());
+                    paint();
+                });
+        }
 
         UI.addCredit(this);
 

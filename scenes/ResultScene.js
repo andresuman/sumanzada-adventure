@@ -18,6 +18,8 @@ class ResultScene extends Phaser.Scene {
         const look = this.getLook();
         const txt = UI.textFactory(this);
 
+        // Fundo próprio: o canvas do jogo é transparente
+        this.cameras.main.setBackgroundColor('#5c94fc');
         this.add.rectangle(W / 2, H / 2, W, H, look.overlay, 0.90);
 
         txt(W / 2, 30, look.title, {
