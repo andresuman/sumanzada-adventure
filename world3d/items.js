@@ -5,6 +5,7 @@ import { Sculpt, loft } from './sculpt.js';
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const ball = new THREE.IcosahedronGeometry(1, 2);
+const ball0 = new THREE.IcosahedronGeometry(1, 0);
 const fine = new THREE.IcosahedronGeometry(1, 4);
 const grain = new THREE.OctahedronGeometry(1, 0);
 const pill = new THREE.CylinderGeometry(1, 1, 1, 14);
@@ -30,30 +31,58 @@ function sheet(point, nu, nv) {
     return g;
 }
 
-// ── Sanfona: duas caixas vermelhas, fole aberto em leque, teclado de um lado e botões do outro ──
+// ── Sanfona: fole aberto em leque entre duas caixas vermelhas, teclado de um lado e baixos do outro ──
 function accordion() {
-    const s = new Sculpt(), RED = 0xd3202b, DARK = 0x8e1018, CHROME = 0xd9dde3;
-    const FOLDS = 9;
-    for (let i = 0; i < FOLDS; i++) {
-        const t = i / (FOLDS - 1) - 0.5, big = i % 2 === 0;
-        s.add(cube, big ? 0x2a2a30 : 0x55555e, { x: t * 11, y: -Math.abs(t) * 1.2 + 0.4, sx: 1.35, sy: big ? 19 : 17, sz: big ? 11 : 9.4, rz: -t * 0.3 });
+    const s = new Sculpt(), RED = 0xd81f2a, DARK_RED = 0xa3141d, CHROME = 0xe3e6ea, BLACK = 0x1b1c20;
+    // Tudo se abre em torno de um eixo logo abaixo do fole: ang = inclinação, r = distância do eixo, t = para o lado
+    const OPEN = 0.44, R0 = 4, R1 = 23, FOLDS = 12, K = 0.68, AXIS = -13.6;
+    const spot = (ang, t, r, z) => [(Math.sin(ang) * r + Math.cos(ang) * t) * K, (AXIS + Math.cos(ang) * r - Math.sin(ang) * t) * K, z * K];
+    const box = (ang, t, r, z, w, h, d, color) => {
+        const [x, y, pz] = spot(ang, t, r, z);
+        s.add(cube, color, { x, y, z: pz, sx: w * K, sy: h * K, sz: d * K, rz: -ang });
+    };
+
+    // Fole: molduras alternadas, uma para fora e outra para dentro, ligadas por faces planas
+    const frame = (n) => {
+        const ang = -OPEN + 2 * OPEN * n / (FOLDS * 2), out = n % 2 === 0, z = out ? 5.6 : 4.1, a = R0 + (out ? 0 : 0.5), b = R1 - (out ? 0 : 1.7);
+        return [[a, z], [b, z], [b, -z], [a, -z]].map(([r, d]) => spot(ang, 0, r, d));
+    };
+    for (let n = 0; n < FOLDS * 2; n++) {
+        const p = frame(n), q = frame(n + 1);
+        for (let k = 0; k < 4; k++) {
+            const m = (k + 1) % 4, g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.Float32BufferAttribute([...p[k], ...p[m], ...q[m], ...p[k], ...q[m], ...q[k]], 3));
+            s.add(g, n % 2 ? 0x26272c : 0x4b4e57);
+        }
     }
-    SIDES.forEach(d => {
-        const o = { x: d * 9, y: -0.5, rz: -d * 0.16 };
-        s.add(cube, RED, { ...o, sx: 6, sy: 21, sz: 12 });
-        s.add(cube, CHROME, { ...o, x: d * 6.2, y: 0, sx: 0.7, sy: 20.6, sz: 12.3 });
-        s.add(cube, DARK, { ...o, sx: 6.2, sy: 1, sz: 12.2, y: 7.6 });
-    });
-    // Teclado de piano à esquerda, saltado para a frente
-    s.add(cube, RED, { x: -13.4, y: -1.2, z: 2.2, sx: 3.6, sy: 20, sz: 9, rz: 0.16 });
-    for (let i = 0; i < 9; i++) {
-        const y = 7.4 - i * 2.05, x = -13.2 - y * 0.16;
-        s.add(cube, 0xffffff, { x, y: y - 0.6, z: 7, sx: 3.8, sy: 1.8, sz: 1.4, rz: 0.16 });
-        if (i % 7 !== 2 && i % 7 !== 6) s.add(cube, 0x17171b, { x: x + 0.9, y: y - 1.6, z: 7.5, sx: 2, sy: 0.95, sz: 1.5, rz: 0.16 });
+    // Cantoneiras de metal na ponta de cada dobra
+    for (let n = 0; n <= FOLDS; n++) SIDES.forEach(d => box(-OPEN + 2 * OPEN * n / FOLDS, 0, R1 - 0.3, d * 5.3, 0.5, 1.5, 0.9, CHROME));
+
+    // Lado do teclado
+    const L = -OPEN, H = R1 - R0, MID = (R0 + R1) / 2;
+    box(L, -3, MID, 0, 6, H + 1.4, 12.6, RED);
+    box(L, -0.3, MID, 0, 0.7, H + 1.8, 13, CHROME);
+    box(L, -9.6, MID - 0.6, -0.6, 7.6, H + 0.6, 8.6, RED);
+    box(L, -13.2, MID - 0.6, 0.4, 0.8, H + 0.6, 9.6, DARK_RED);
+    const KEYS = 11, step = (H - 0.6) / KEYS;
+    for (let i = 0; i < KEYS; i++) {
+        const r = R1 - 0.9 - step * (i + 0.5);
+        box(L, -9.4, r, 4.2, 6.8, step * 0.9, 1.6, 0xffffff);
+        if (i < KEYS - 1 && i % 7 !== 2 && i % 7 !== 6) box(L, -8, r - step / 2, 5.1, 4.1, step * 0.55, 1.7, BLACK);
     }
-    // Baixos à direita e a grade cromada
-    for (let r = 0; r < 5; r++) SIDES.forEach(c => s.add(pill, 0xffffff, { x: 9.4 + c * 1.35 + (r - 2) * 0.55, y: -r * 2.9 + 5, z: 6.3, sx: 0.85, sy: 1, sz: 0.85, rx: Math.PI / 2 }));
-    for (let i = 0; i < 4; i++) s.add(cube, CHROME, { x: -8.4 - i * 0.3, y: 4.6 - i * 2.6, z: 6.2, sx: 3.4, sy: 1, sz: 0.5, rz: 0.16 });
+    // Registros cromados e a grade do som
+    for (let i = 0; i < 3; i++) box(L, -3.1, R1 - 1.6 - i * 1.5, 6.5, 3.6, 0.8, 0.8, CHROME);
+    for (let r = 0; r < 6; r++) [-4.3, -3.1, -1.9].forEach(t => box(L, t, R1 - 7.4 - r * 1.75, 6.35, 0.75, 0.75, 0.3, 0x4e0a10));
+
+    // Lado dos baixos: painel preto com botões brancos
+    box(OPEN, 3.6, MID, 0, 7.2, H + 1.4, 12.6, RED);
+    box(OPEN, 0.3, MID, 0, 0.7, H + 1.8, 13, CHROME);
+    box(OPEN, 4.2, MID, 6.35, 4.8, H - 2.6, 0.5, BLACK);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 3; c++) {
+        const [x, y, z] = spot(OPEN, 2.8 + c * 1.4, R1 - 3.4 - r * 1.75 - c * 0.45, 6.8);
+        s.add(ball0, 0xffffff, { x, y, z, s: 0.52 * K });
+    }
+    s.tube([[7.6, 19, 2], [10.4, 18, 0], [11, 12, -1], [9.6, 6, 0], [7.6, 4.6, 2]].map(([t, r, z]) => spot(OPEN, t, r, z)), 0.5, 0x3a2418, 16, 5);        // correia da mão
     return paint(s);
 }
 
