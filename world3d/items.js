@@ -251,26 +251,56 @@ function salmonNigiri() {
     return paint(s);
 }
 
-// ── Sapatilha de ponta: cetim rosa, bico reto e fitas ──
+// ── Sapatilha de ponta: oca, de cetim rosa, com viés em volta da abertura, bico quadrado e fitas largas ──
 function balletShoe() {
-    const SATIN = 0xf88fbd, RIBBON = 0xff74b2, shoe = new Sculpt();
-    shoe.add(loft([
-        [-12.4, 0.2, 1.8, 2.2], [-11.4, 0.4, 3, 3.5], [-6, 0.1, 3, 3.8], [0, -0.2, 2.9, 4.1], [5, -0.3, 3.1, 4.2], [9, -0.3, 2.9, 3.8], [12.4, -0.2, 2.5, 3], [13, -0.2, 2.1, 2.6],
-    ], 18, 2.5), (x) => (x > 11.5 ? 0xffc2dc : SATIN), { vary: 0.03 });
-    // Abertura com o forro claro e a borda franzida
-    shoe.add(ball, 0xffe3ea, { x: -4.4, y: 2.7, sx: 6.6, sy: 0.8, sz: 2.9 });
-    shoe.add(ball, 0xe9aebf, { x: -2.4, y: 3.1, sx: 3.6, sy: 0.6, sz: 1.9 });
-    shoe.add(new THREE.TorusGeometry(1, 0.1, 6, 28).rotateX(Math.PI / 2), 0xd94f91, { x: -4.4, y: 3, sx: 6.9, sy: 5, sz: 3.15 });
-    shoe.add(loft([[-10, -3, 0.5, 1.6], [-3, -3.2, 0.5, 1.5], [6, -3.5, 0.5, 2.3], [9.6, -3.3, 0.5, 1.6]], 10), 0xd6a17e);      // sola de couro
-    // Fitas costuradas no calcanhar
-    [-1, 1].forEach(d => shoe.tube([
-        [-9, 1.6, d * 3.5], [-12.6, 4.6, d * 5.6], [-15.4, 3.6, d * 1.6], [-13.4, 5.4, -d * 3.4], [-9.6, 5.2, -d * 7], [-11.6, 3.4, -d * 10.4], [-8.4, 2.6, -d * 12.4],
-    ], 0.85, RIBBON, 34, 4));
+    const s = new Sculpt(), SATIN = new THREE.Color(0xf6b0c3), SHEEN = new THREE.Color(0xffe6ec), BINDING = 0xe98fa9, RIBBON = 0xffc4d2;
+    // Calcanhar em -x, bico em +x, sola em -y. Perfil medido em foto de cima: [x, meia largura, topo, base]
+    const PROFILE = [
+        [-13, 1.4, 2.6, -1.4], [-12.5, 2.7, 3.4, -2.3], [-10.8, 3.6, 3.6, -2.8], [-6, 3.9, 3, -2.9], [-1, 4.5, 2.7, -2.8], [4, 4.8, 3, -2.8],
+        [8, 4.6, 3, -2.8], [11, 3.9, 2.5, -2.5], [12.7, 3.3, 2, -2.1], [13.2, 2.9, 1.6, -1.7],
+    ];
+    const LAST = PROFILE.length - 1, X0 = PROFILE[0][0], X1 = PROFILE[LAST][0];
+    const at = (x) => {
+        let i = 0;
+        while (i < LAST - 1 && PROFILE[i + 1][0] < x) i++;
+        const p = PROFILE[i], q = PROFILE[i + 1], t = (x - p[0]) / (q[0] - p[0]);
+        return [1, 2, 3].map(k => p[k] + (q[k] - p[k]) * t);
+    };
+    // Abertura oval, do calcanhar até pouco depois do meio; zero onde o cetim fecha por cima
+    const opening = (x) => 0.86 * Math.max(0, 1 - Math.abs((x + 4.4) / 7.9) ** 2.6) ** (1 / 2.6);
+    const wall = (x, v, k) => {
+        const [half, top, base] = at(x), from = Math.asin(opening(x)), a = from + (Math.PI * 2 - from * 2) * v;
+        const bend = (n) => Math.sign(n) * Math.abs(n) ** (2 / 2.5);
+        return [x * (k < 1 ? 0.97 : 1), (top + base) / 2 + bend(Math.cos(a)) * (top - base) / 2 * k, bend(Math.sin(a)) * half * k];
+    };
+    const along = (u) => X0 + (X1 - X0) * u, shoe = new Sculpt();
+    // Brilho do cetim: uma faixa clara no peito do pé, como na foto
+    shoe.add(sheet((u, v) => wall(along(u), v, 1), 40, 22), (x, y, z) => SATIN.clone().lerp(SHEEN, y > 0 && x > 2 ? Math.max(0, 1 - Math.abs(z + 1.2) / 2) * 0.85 : 0), { vary: 0.02 });
+    shoe.add(sheet((u, v) => wall(along(u), v, 0.9), 34, 18), 0xeadff0);                                  // forro lilás claro
+    [X0, X1].forEach(x => shoe.add(sheet((u, v) => { const [, y, z] = wall(x, v, 1), c = (at(x)[1] + at(x)[2]) / 2; return [x, c + (y - c) * u, z * u]; }, 1, 22), x > 0 ? SHEEN : SATIN));
+    shoe.add(ball, 0xdccdb0, { x: -4.2, y: -1.7, sx: 7.8, sy: 0.5, sz: 2.9 });                            // palmilha
+    shoe.add(ball, 0xe6d3b8, { x: -1, y: -2.8, sx: 9.4, sy: 0.45, sz: 2.3 });                             // sola de couro
+    // Viés em volta da abertura e o lacinho do cordão
+    const rim = [];
+    for (let i = 0; i < 14; i++) rim.push(wall(-12.25 + 15.7 * i / 13.5, 0, 1.01));
+    const back = rim.slice(1, -1).reverse().map(([x, y, z]) => [x, y, -z]);
+    shoe.tube([...rim, ...back], 0.42, BINDING, 60, 5, true);
+    SIDES.forEach(d => shoe.tube([[3.6, 3, 0], [4.6, 3.7, d * 1.3], [5.4, 3.3, d * 1.9], [4.4, 3.1, d * 0.6]], 0.22, BINDING, 10, 4));
+
+    // Fitas de cetim: faixas planas que saem das laterais do calcanhar
+    const ribbon = (points, across) => {
+        const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+        shoe.add(sheet((u, v) => { const p = curve.getPoint(u), k = (v - 0.5) * 2.1; return [p.x + across[0] * k, p.y + across[1] * k, p.z + across[2] * k]; }, 26, 1),
+            (x, y, z) => new THREE.Color(RIBBON).lerp(SHEEN, 0.5 + 0.5 * Math.sin(x * 1.3 + z)));
+    };
+    ribbon([[-7.4, 1.4, 3.9], [-8.4, 4.4, 5.2], [-11.6, 5.6, 4.4], [-14.6, 4, 7], [-13.2, 2.6, 10.6], [-8.6, 2.4, 12], [-5.4, 1.2, 10.2], [-1.4, 1, 11.6]], [0.75, 0.2, 0.6]);
+    ribbon([[-7.4, 1.4, -3.9], [-8, 4.6, -5.4], [-11.8, 6, -4.6], [-14.4, 4.4, -1.2], [-17.4, 3, -3.4], [-15.4, 2.2, -7.6], [-11, 2, -8.8]], [0.75, 0.2, -0.6]);
+
     // Abertura virada para a frente e bico para baixo, como na ponta
-    const g = shoe.build().rotateX(1.05).rotateZ(-0.95).translate(-1.4, -1.8, 0).scale(0.94, 0.94, 0.94);
+    const g = shoe.build().rotateX(1.12).rotateZ(-0.98).translate(-1.6, -2.4, 0).scale(0.92, 0.92, 0.92);
     g.deleteAttribute('normal');
     g.computeVertexNormals();
-    return { geometry: g, material: paint(new Sculpt()).material };
+    return { geometry: g, material: paint(s).material };
 }
 
 // ── Mini capacete de futebol americano: casco vermelho, faixa azul e branca, grade cinza ──
