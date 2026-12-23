@@ -26,6 +26,7 @@ const SPAWN_SPEED_RAMP   = 0.8;  // fator de aceleração máxima (80% acima do 
 
 // Tolerâncias de colisão e timings
 const STOMP_TOLERANCE     = 14;  // px de tolerância para detectar pisada no topo da capivara
+const CAMERA_LERP = 0.1;       // quanto a câmera se aproxima do jogador a cada 1/60 de segundo
 const GAMEOVER_DELAY      = 700; // ms de espera antes de exibir GameOverScene
 const WIN_DELAY           = 600; // ms de espera antes da tela de vitória
 const INVINCIBLE_REPEAT   = 10;  // repetições do piscar após levar dano
@@ -101,7 +102,7 @@ class GameScene extends Phaser.Scene {
 
         // ── Câmera ───────────────────────────────────────────────────────────
         this.cameras.main.setBounds(0, 0, WORLD_WIDTH, H);
-        this.cameras.main.startFollow(this.player, true, 0.1, 0);
+        this.cameras.main.startFollow(this.player, true, CAMERA_LERP, 0);
 
         // ── Controles ────────────────────────────────────────────────────────
         this.cursors = this.input.keyboard.createCursorKeys();
@@ -136,7 +137,9 @@ class GameScene extends Phaser.Scene {
         window.View3D.attachGame(this);
     }
 
-    update() {
+    update(time, delta) {
+        // O Phaser aproxima a câmera uma fração por quadro: com metade dos quadros ela demoraria o dobro. Aqui a fração segue o tempo
+        this.cameras.main.setLerp(1 - Math.pow(1 - CAMERA_LERP, delta * 60 / 1000), 0);
         if (this.dead) return;
 
         const onGround = this.player.body.blocked.down || this.player.body.touching.down;
