@@ -98,6 +98,17 @@ test('game over: salva o recorde e Enter segurado não pula a escolha de persona
 
 // ── Visual 3D (world3d/): só troca o desenho do mundo ─────────────────────────
 
+test('ritmo: em aparelho limitado a 30 quadros por segundo o jogo não anda em câmera lenta', () => withGame(async (g) => {
+    const frame = await g.game(() => {
+        const loop = window.__game.loop;
+        window.dispatchEvent(new Event('blur'));        // sem foco, o Phaser prenderia o tempo do quadro em 16,7 ms
+        let delta;
+        for (let i = 0; i < 40; i++) delta = loop.smoothDelta(1000 / 30);
+        return delta;
+    });
+    assert.ok(Math.abs(frame - 1000 / 30) < 0.5, `cada quadro valeu ${frame} ms`);
+}));
+
 test('música: ligada por padrão, começa no primeiro toque, e quem desliga é lembrado', () => withGame(async (g) => {
     await g.page.mouse.click(480, 200);
     await g.page.waitForFunction(() => {
