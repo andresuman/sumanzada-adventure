@@ -124,18 +124,15 @@ test('ritmo: em aparelho limitado a 30 quadros por segundo o jogo não anda em c
 
 test('música: ligada por padrão, começa no primeiro toque, e quem desliga é lembrado', () => withGame(async (g) => {
     await g.page.mouse.click(480, 200);
-    await g.page.waitForFunction(() => {
-        const a = window.GameMusic.player;
-        return a && !a.paused && a.currentTime > 0.1;
-    }, null, { timeout: 8000 });
+    await g.page.waitForFunction(() => (window.GameMusic.playing || '').endsWith('.mp3'), null, { timeout: 8000 });
     await g.page.mouse.click(...await g.game(() => {
         const zone = window.__game.scene.getScene('TitleScene').musicZone, r = window.__game.canvas.getBoundingClientRect();
         return [r.left + zone.x * r.width / 480, r.top + zone.y * r.height / 270];
     }));
-    assert.ok(await g.game(() => window.GameMusic.player.paused));
+    await g.page.waitForFunction(() => window.GameMusic.playing === null, null, { timeout: 2000 });
     await g.page.reload();
     await g.waitScene('TitleScene');
-    assert.deepEqual(await g.game(() => [window.GameMusic.on, window.GameMusic.player]), [false, null], 'não toca nem baixa o arquivo');
+    assert.deepEqual(await g.game(() => [window.GameMusic.on, window.GameMusic.playing, performance.getEntriesByType('resource').filter(r => r.name.endsWith('.mp3')).length]), [false, null, 0], 'não toca nem baixa o arquivo');
     assert.deepEqual(g.errors.filter(e => !/requisição falhou.*mp3/.test(e)), []);       // recarregar cancela o download em andamento
 }));
 
