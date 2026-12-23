@@ -8,7 +8,6 @@ const ball = new THREE.IcosahedronGeometry(1, 2);
 const ball0 = new THREE.IcosahedronGeometry(1, 0);
 const puff = new THREE.IcosahedronGeometry(1, 1);
 const fine = new THREE.IcosahedronGeometry(1, 4);
-const pill = new THREE.CylinderGeometry(1, 1, 1, 14);
 const SIDES = [-1, 1];
 
 const paint = (sculpt) => ({
